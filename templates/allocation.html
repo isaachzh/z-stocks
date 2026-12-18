@@ -1,0 +1,1146 @@
+{% extends "base.html" %}
+{% block title %}Allocation{% endblock %}
+
+{% block content %}
+<style>
+
+  .alloc-wrap { width: 100%; max-width: 100%; margin: 0 auto; }
+  .alloc-hero { display:flex; flex-wrap:wrap; gap:14px; align-items:stretch; margin-bottom:18px; }
+  .alloc-card { background:var(--bg-1); border:1px solid var(--border);
+                border-radius:var(--r-lg); padding:14px 16px; flex:1 1 170px;
+                box-shadow:var(--shadow-sm); }
+  .alloc-card .lbl { font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+                     color:var(--text-3); margin-bottom:6px; }
+  .alloc-card .val { font-size:23px; font-weight:650; font-variant-numeric:tabular-nums;
+                     color:var(--text-1); }
+  .alloc-card .sub { font-size:12px; color:var(--text-3); margin-top:3px; }
+  .stack { display:flex; height:26px; border-radius:var(--r-sm); overflow:hidden; margin:6px 0 4px;
+           border:1px solid var(--border-soft); }
+  .stack span { display:block; }
+  .s-inv { background:var(--accent); } .s-free { background:var(--buy-now); }
+  .s-froz { background:var(--buy-half); }
+  .legend { font-size:12px; color:var(--text-3); display:flex; gap:16px; flex-wrap:wrap; }
+  .legend i { width:9px; height:9px; border-radius:2px; display:inline-block; margin-right:5px; }
+  table.alloc { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums;
+                color:var(--text-1); }
+  table.alloc th { text-align:right; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+                   color:var(--text-3); padding:7px 9px; border-bottom:1px solid var(--border); }
+  table.alloc th:first-child, table.alloc td:first-child { text-align:left; }
+  table.alloc td { padding:7px 9px; border-bottom:1px solid var(--border-soft); }
+  table.alloc tr:hover td { background:var(--bg-2); }
+  .pos { color:var(--gain); } .neg { color:var(--loss); }
+  .barcell { position:relative; min-width:120px; }
+  .barcell .b { position:absolute; left:0; top:50%; transform:translateY(-50%);
+                height:16px; background:var(--accent-bg); border:1px solid var(--accent-border);
+                border-radius:3px; }
+  .barcell .t { position:relative; padding-left:6px; }
+  h2.sec { font-size:14px; text-transform:uppercase; letter-spacing:.07em;
+           color:var(--text-3); margin:28px 0 10px; }
+  .calc { background:var(--bg-1); border:1px solid var(--border);
+          border-radius:var(--r-lg); padding:16px; box-shadow:var(--shadow-sm);
+          color:var(--text-1); }
+  .calc-row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .calc label { font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+                color:var(--text-3); display:block; margin-bottom:4px; }
+  .calc input, .calc select { background:var(--bg-0); border:1px solid var(--border-strong);
+        color:var(--text-1); border-radius:var(--r-md); padding:9px 11px; font-size:14px;
+        font-family:inherit; }
+  .calc input::placeholder { color:var(--text-4); }
+  .calc input:focus { outline:2px solid var(--accent-border); border-color:var(--accent); }
+  .calc input[type=number] { width:110px; }
+  .btn { background:var(--accent); border:0; color:#fff; border-radius:var(--r-md);
+         padding:10px 16px; font-size:14px; cursor:pointer; font-family:inherit; font-weight:550; }
+  .btn:hover { background:var(--accent-hover); }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .btn.ghost { background:var(--bg-1); border:1px solid var(--border-strong); color:var(--text-2); }
+  .btn.ghost:hover { background:var(--bg-3); }
+  .pill { font-size:10px; padding:2px 7px; border-radius:99px; background:var(--bg-3);
+          color:var(--text-3); margin-left:6px; letter-spacing:.03em; }
+  .note { font-size:12px; color:var(--text-3); margin-top:8px; line-height:1.6; }
+
+  #planStats { min-height:64px; display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  #planStats .stat { background:var(--bg-2); border:1px solid var(--border-soft);
+        border-radius:var(--r-md); padding:8px 14px; flex:1 1 150px; min-width:150px; }
+  #planStats .lbl2 { font-size:10.5px; text-transform:uppercase; letter-spacing:.06em;
+                     color:var(--text-3); display:block; margin-bottom:2px; }
+  #planStats .big { font-size:15px; font-weight:650; color:var(--text-1);
+                    font-variant-numeric:tabular-nums; display:block; }
+  #planStats .subcell { display:block; margin-top:2px; line-height:1.45; }
+  #planStats .big .subcell { font-weight:400; }
+  th.act-col, td.c-act { width:255px; min-width:255px; max-width:255px; }
+
+  #planBody td { height:50px; padding-top:4px; padding-bottom:4px; vertical-align:middle; }
+  td.c-act { text-align:right; line-height:1.35; }
+
+  th.pull-col { width:32%; min-width:240px; text-align:left; }
+  .pullwrap { position:relative; height:26px; width:100%; }
+  .pull-track { position:absolute; left:0; right:0; top:50%; transform:translateY(-50%);
+                height:10px; border-radius:99px; background:var(--bg-2);
+                border:1px solid var(--border-soft); pointer-events:none; }
+  .pull-b { position:absolute; left:0; top:50%; transform:translateY(-50%);
+            height:10px; border-radius:99px 3px 3px 99px;
+            background:linear-gradient(90deg, var(--accent), #4F7DF0);
+            pointer-events:none; }
+  .pull-handle { position:absolute; top:50%; transform:translate(-50%,-50%);
+                 width:16px; height:16px; border-radius:50%; background:var(--bg-1);
+                 border:2.5px solid var(--accent); box-shadow:var(--shadow-md);
+                 pointer-events:none; transition:transform 80ms var(--ease-out); }
+  .pullwrap:hover .pull-handle { transform:translate(-50%,-50%) scale(1.12); }
+  .pull-t { position:absolute; top:50%; transform:translateY(-50%);
+            font-size:12px; font-weight:600; color:var(--accent-ink);
+            pointer-events:none; font-variant-numeric:tabular-nums;
+            white-space:nowrap; padding-left:14px; }
+
+  input.pool { position:absolute; inset:0; width:100%; height:100%; opacity:0;
+               cursor:grab; margin:0; touch-action:pan-y; }
+  input.pool:active { cursor:grabbing; }
+
+  #planBody tr.dirty { background:rgba(217,119,6,.06); }
+  #planBody tr.dirty td:first-child { box-shadow:inset 3px 0 0 var(--buy-half); }
+  .dirty-flag { font-size:10px; color:var(--buy-half-ink); font-weight:600;
+                margin-left:6px; white-space:nowrap; }
+
+  #saveBar { position:sticky; bottom:0; z-index:20; display:none;
+             margin:10px 0 0; padding:11px 14px; border-radius:var(--r-md);
+             background:var(--bg-1); border:1px solid var(--buy-half);
+             box-shadow:var(--shadow-md); align-items:center; gap:12px;
+             flex-wrap:wrap; }
+  #saveBar.on { display:flex; }
+  #saveBar .msg { font-size:13px; color:var(--text-1); flex:1; min-width:120px; }
+  .pullwrap:focus-within { outline:2px solid var(--accent-border);
+                           outline-offset:3px; border-radius:99px; }
+  .pull-t.t-flip { transform:translate(-100%,-50%); padding-left:0; padding-right:14px; }
+  .tgt-cell { white-space:nowrap; }
+
+  @media (min-width:781px) and (max-width:1180px) { .plan-rm .rm-txt { display:none; }
+    th.act-col, td.c-act { width:220px; min-width:220px; max-width:220px; } }
+  @media (min-width:781px) { .calc { overflow-x:auto; } }
+  .tgt-num { width:60px !important; padding:4px 6px !important; font-size:13px !important;
+             text-align:right; border-color:var(--border-soft) !important;
+             background:transparent !important; }
+  .tgt-num:hover, .tgt-num:focus { background:var(--bg-0) !important;
+             border-color:var(--border-strong) !important; }
+  .subcell { font-size:11px; color:var(--text-3); }
+
+  h2.sec { display:flex; align-items:center; gap:8px; margin:34px 0 12px; }
+
+  h2.sec::after { content:''; flex:1; height:1px; background:var(--border-soft); }
+  h2.sec { scroll-margin-top:calc(var(--nav-h, 60px) + 60px); }
+
+  .jump { position:sticky; top:var(--nav-h, 60px); z-index:15; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none;
+          margin:18px -4px 0; padding:8px 4px; background:var(--bg-0); border-bottom:1px solid var(--border-soft); }
+  .jump::-webkit-scrollbar { display:none; }
+  .jump a { flex:none; font-size:12.5px; font-weight:600; color:var(--text-2); text-decoration:none; padding:7px 12px;
+            border-radius:999px; background:var(--bg-1); border:1px solid var(--border-soft); white-space:nowrap; }
+  .jump a:hover { color:var(--text-1); border-color:var(--border); }
+  .jump a.on { color:var(--accent-ink); background:var(--accent-bg); border-color:var(--accent); }
+  .alloc-card { transition:box-shadow var(--dur-2) var(--ease-out),
+                transform var(--dur-2) var(--ease-out); }
+  .alloc-card:hover { box-shadow:var(--shadow-md); transform:translateY(-1px); }
+  .stack { height:22px; border-radius:99px; }
+  .stack span:not(:last-child) { border-right:2px solid var(--bg-0); }
+  #planBody tr:hover td { background:var(--bg-tint-blue); }
+  .trk { transition:background var(--dur-1) var(--ease-out); }
+
+  .wish-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+               gap:12px; min-height:52px; }
+  .wish-chip { background:var(--bg-0); border:1px solid var(--border);
+               border-radius:var(--r-lg); padding:12px 14px;
+               transition:box-shadow var(--dur-1) var(--ease-out),
+                          border-color var(--dur-1) var(--ease-out); }
+  .wish-chip:hover { box-shadow:var(--shadow-sm); border-color:var(--border-strong); }
+  .wish-view-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .wish-view-toggle, .wish-status-filters { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .wish-view-toggle button, .wish-filter { border:1px solid var(--border); background:var(--bg-0); color:var(--text-2);
+    border-radius:99px; padding:6px 11px; font:600 12px/1.2 inherit; cursor:pointer; }
+  .wish-view-toggle button[aria-pressed="true"], .wish-filter[aria-pressed="true"] { border-color:var(--accent); color:var(--accent-ink); background:var(--bg-tint-blue); }
+  .wish-filter { --status-color:var(--text-2); border-color:color-mix(in srgb,var(--status-color) 45%,var(--border)); }
+  .wish-top { display:flex; align-items:center; gap:8px; }
+  #wishGrid .wish-top .thesis-ticker, #wishGrid .wish-top .investment-status-select { height:28px; min-height:28px;
+    margin:0; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; line-height:1; }
+  #wishGrid .wish-top .thesis-ticker { padding:0 2px; }
+  #wishGrid .wish-top .investment-status-select { text-align:center; text-align-last:center; }
+  .wish-tkr { font-weight:650; color:var(--text-1); font-size:14.5px;
+              letter-spacing:-0.01em; }
+  .investment-status-select { appearance:none; width:max-content; max-width:100%; box-sizing:border-box;
+    border:1px solid rgba(107,114,128,.28); border-radius:99px; min-height:28px; padding:0 9px;
+    font:650 11px/1.1 inherit; font-family:inherit; cursor:pointer;
+    background-color:rgba(107,114,128,.10); color:var(--text-2); }
+  .investment-status-select.status-custom { background:color-mix(in srgb,var(--status-color) 13%,var(--bg-1));
+    border-color:color-mix(in srgb,var(--status-color) 42%,var(--border)); color:var(--status-color); }
+  .investment-status-select:disabled { cursor:not-allowed; opacity:.72; }
+  .calc .investment-status-select { border-radius:99px; min-height:28px; padding:0 9px;
+    font-size:11px; line-height:1.1; background-color:rgba(107,114,128,.10); color:var(--text-2); }
+  .calc .investment-status-select.status-custom { background-color:color-mix(in srgb,var(--status-color) 13%,var(--bg-1)); color:var(--status-color); }
+  .status-manager { margin-top:12px; }
+  .status-manager summary { color:var(--accent-ink); font-size:12px; font-weight:650; cursor:pointer; }
+  .status-manager .calc-row { margin-top:10px; align-items:end; }
+  .status-manager input[type=text] { width:150px; }
+  .status-manager input[type=color] { width:48px; height:40px; padding:3px; }
+  .status-option-list { display:grid; gap:8px; margin-top:10px; }
+  .status-option-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px; border:1px solid var(--border-soft); border-radius:var(--r-md); }
+  .status-option-row input[type=text] { width:150px; }
+  .status-option-row .status-option-pill { margin-right:auto; }
+  .status-option-pill { display:inline-flex; min-height:28px; align-items:center; justify-content:center; text-align:center;
+    border:1px solid color-mix(in srgb,var(--status-color) 40%,var(--border));
+    background:color-mix(in srgb,var(--status-color) 12%,var(--bg-1)); color:var(--status-color);
+    border-radius:99px; padding:0 10px; font-size:11px; line-height:1; font-weight:650; white-space:nowrap; }
+  .watch-price-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .plan-status-col { width:106px; min-width:106px; text-align:center !important; }
+  .calc .investment-status-select.plan-status-control { width:86px; min-width:86px; max-width:86px;
+    flex:0 0 86px; text-align:center; text-align-last:center; text-overflow:ellipsis; padding-inline:5px; }
+  .thesis-ticker { display:inline-flex; align-items:center; min-height:40px; padding:0 4px;
+                   margin:-7px -4px; border-radius:var(--r-sm); color:var(--text-1);
+                   text-decoration:none; font-weight:650; }
+  .thesis-ticker:hover { color:var(--accent-ink); background:var(--accent-bg); }
+  .thesis-ticker:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .wish-px { margin-left:auto; font-variant-numeric:tabular-nums;
+             color:var(--text-1); font-size:13px; font-weight:600; }
+  .wish-meta { font-size:11px; color:var(--text-3); margin-top:2px;
+               overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wish-row2 { display:flex; align-items:center; gap:6px; margin-top:9px; }
+  .wish-alert { width:118px !important; padding:4px 7px !important;
+                font-size:12px !important; text-align:right;
+                background:var(--bg-1) !important; border-color:var(--border-soft) !important; }
+  .wish-alert.armed { border-color:var(--accent) !important;
+                      background:var(--accent-bg) !important; font-weight:600; }
+  .wish-act { border:1px solid var(--accent-border); background:var(--accent-bg);
+              color:var(--accent-ink); border-radius:99px; font-size:10.5px;
+              padding:4px 10px; cursor:pointer; font-family:inherit; white-space:nowrap;
+              transition:background var(--dur-1) var(--ease-out); }
+  .wish-act:hover { background:var(--accent); color:#fff; }
+  .wish-del { margin-left:auto; flex:none; width:24px; height:24px; border:0;
+              border-radius:50%; background:none; color:var(--text-4); cursor:pointer;
+              font-size:12px; line-height:1; display:grid; place-items:center;
+              transition:background var(--dur-1) var(--ease-out),
+                         color var(--dur-1) var(--ease-out); }
+  .wish-del:hover { color:var(--avoid-ink); background:rgba(220,38,38,.10); }
+  .wish-hit { font-size:10.5px; color:var(--buy-now-ink); font-weight:600; }
+  .wish-empty { color:var(--text-3); font-size:13px; align-self:center; }
+
+  .dep-head { display:flex; justify-content:space-between; align-items:flex-end;
+              gap:14px; flex-wrap:wrap; }
+  .dep-total { font-size:24px; font-weight:650; color:var(--text-1);
+               font-variant-numeric:tabular-nums; letter-spacing:-0.01em; }
+  .dep-worth { text-align:right; line-height:1.6; max-width:340px; }
+  .dep-list { list-style:none; margin:10px 0 8px; padding:0; }
+  .dep-list li { display:flex; align-items:baseline; gap:12px; padding:8px 2px;
+                 border-bottom:1px solid var(--border-soft);
+                 font-variant-numeric:tabular-nums; }
+  .dep-list li:last-child { border-bottom:0; }
+  .dep-date { color:var(--text-3); font-size:12.5px; min-width:92px; }
+  .dep-amt  { font-weight:600; color:var(--text-1); min-width:110px; text-align:right; }
+  .dep-note { color:var(--text-3); font-size:12.5px; flex:1;
+              overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dep-del  { border:0; background:none; color:var(--text-4); cursor:pointer;
+              font-size:13px; padding:2px 6px; border-radius:4px; }
+  .dep-del:hover { color:var(--avoid-ink); background:var(--bg-3); }
+  .dep-empty { color:var(--text-3); font-size:13px; padding:10px 2px; }
+
+  .trk { border:1px solid var(--border-strong); background:var(--bg-1); color:var(--text-3);
+         border-radius:99px; font-size:10.5px; padding:3px 10px; cursor:pointer;
+         font-family:inherit; letter-spacing:.02em; white-space:nowrap; }
+  .trk:hover { background:var(--bg-3); }
+  .trk.on { background:var(--accent-bg); border-color:var(--accent-border);
+            color:var(--accent-ink); font-weight:600; }
+
+  @media (max-width: 780px) {
+    .alloc-wrap { padding:0; }
+    h2.sec { margin:24px 0 10px; font-size:12.5px; }
+
+    .alloc-hero { gap:8px; }
+    .alloc-card { flex:1 1 calc(50% - 4px); min-width:0; padding:11px 12px; }
+    .alloc-card .val { font-size:19px; }
+    .alloc-card .sub { font-size:11px; }
+
+    #planStats { gap:8px; }
+    #planStats .stat { flex:1 1 calc(50% - 4px); min-width:0; padding:7px 11px; }
+    #planStats .big { font-size:13.5px; }
+
+    .calc { padding:12px; border-radius:var(--r-md); }
+    .calc-row { gap:8px; }
+    .calc input, .calc select { font-size:16px; }
+    .btn { padding:11px 15px; }
+
+    table.alloc, table.vd {
+      display:block; box-sizing:border-box;
+      width:auto !important; max-width:calc(100vw - 54px) !important; }
+    table.alloc thead, table.vd thead { display:none; }
+    table.alloc tbody, table.vd tbody,
+    table.alloc tr, table.vd tr {
+      display:block; box-sizing:border-box;
+      width:auto !important; max-width:calc(100vw - 54px) !important; }
+
+    .alloc-wrap { overflow-x:hidden; overflow-x:clip; }
+    table.alloc tr, table.vd tr {
+      background:var(--bg-1); border:1px solid var(--border);
+      border-radius:var(--r-md); padding:10px 12px; margin-bottom:8px; }
+
+    table.alloc td, table.vd td,
+    #planBody td {
+      display:flex; justify-content:flex-start; align-items:center; gap:10px;
+      width:auto !important; max-width:100% !important; min-width:0 !important;
+      box-sizing:border-box; overflow-wrap:anywhere;
+      height:auto !important; border:0; padding:4px 0; text-align:left; }
+
+    table.alloc td > *, #planBody td > * { min-width:0; }
+
+    table.alloc td::before, table.vd td::before {
+      content:attr(data-l); flex:none; width:104px; font-size:10.5px;
+      text-transform:uppercase; letter-spacing:.05em; color:var(--text-3);
+      text-align:left; }
+
+    #planBody td .btn, #planBody td .trk, #planBody td button { margin-right:auto; }
+    table.alloc td:first-child, table.vd td:first-child {
+      font-size:15px; padding-bottom:7px; margin-bottom:5px;
+      border-bottom:1px solid var(--border-soft); }
+    table.alloc td:first-child::before, table.vd td:first-child::before { content:''; }
+    table.alloc tr:hover td, #planBody tr:hover td { background:transparent; }
+
+    #planBody td.pull-cell { display:block; padding:8px 0 4px; }
+    #planBody td.pull-cell::before { display:none; }
+    .pullwrap { height:34px; }
+    .pull-handle { width:22px; height:22px; }
+    .pull-track, .pull-b { height:12px; }
+    .c-act { text-align:right; }
+
+    .wish-grid { grid-template-columns:1fr; }
+    .wish-top, #planBody td:first-child, table.alloc td:first-child { flex-wrap:wrap; }
+
+    .dep-head { flex-direction:column; align-items:center; gap:8px; text-align:center; }
+    .dep-total { font-size:26px; }
+    .dep-worth { text-align:center; max-width:100%; }
+    .dep-list li { flex-wrap:wrap; gap:6px 10px; }
+    .dep-note { flex-basis:100%; order:3; }
+
+    .alloc-card, #planStats .stat { text-align:center; }
+    .alloc-card .val { font-size:20px; }
+
+    .barcell .b { display:none; }
+    .barcell .t { padding-left:0; font-weight:600; }
+
+    #planBody td.hide-sm, table.alloc td.hide-sm, table.vd td.hide-sm,
+    table.alloc th.hide-sm, td.hide-sm, th.hide-sm { display:none !important; }
+    #saveBar { flex-direction:column; align-items:stretch; }
+    #saveBar .btn { width:100%; }
+  }
+  @media (max-width:780px) {
+    #wishGrid .wish-top .thesis-ticker, #wishGrid .wish-top .investment-status-select,
+    .calc .investment-status-select, .investment-status-select { height:auto; min-height:36px; }
+    .wish-tkr { display:inline-flex; align-items:center; min-height:36px; }
+    details > summary { padding:10px 0; }
+  }
+</style>
+
+<div class="alloc-wrap">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+    <h1 style="margin:0;">Allocation</h1>
+
+    <label class="btn" style="cursor:pointer;display:inline-grid;overflow:hidden;position:relative">Import Moomoo CSV
+      <input type="file" id="csvFile" accept=".csv,text/csv" aria-label="Import Moomoo CSV" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%">
+    </label>
+  </div>
+  <p class="note">{% if report.generated_at %}Last import · {{ report.generated_at|human_time }} · {% endif %}Positions are a local snapshot. Preview a new file before replacing them. <a href="/sample.csv" download>Download sample CSV</a></p>
+  <div id="csvPreview" class="calc" hidden aria-live="polite">
+    <div id="csvInfo" style="white-space:pre-line"></div>
+    <div style="overflow:auto;max-height:40vh;margin:14px 0" id="csvRows"></div>
+    <button class="btn" id="csvApply" disabled>Replace positions</button>
+    <button class="btn ghost" id="csvCancel">Cancel</button>
+  </div>
+  <div class="alloc-hero">
+    <div class="alloc-card"><div class="lbl">Positions</div><div class="val">{{ report.positions|length }}</div>
+      <div class="sub"><a href="#positions">View holdings ↓</a></div></div>
+    {% for total in report.totals %}
+    <div class="alloc-card"><div class="lbl">Invested · {{ total.currency }}</div>
+      <div class="val">{{ "{:,.2f}".format(total.market_value|float) }}</div>
+      <div class="sub">Market value at export</div></div>
+    {% else %}
+      <div class="alloc-card"><div class="lbl">Market value</div><div class="val">—</div><div class="sub">Import a positions export to see totals by currency.</div></div>
+    {% endfor %}
+  </div>
+  <nav class="jump" id="jump" aria-label="Sections on this page"></nav>
+
+  <!-- ══════════ WANT TO ADD — the future-buys watchlist ══════════ -->
+  <h2 class="sec">Want to add — names you're eyeing for future buys</h2>
+  <div class="calc" id="wishCard">
+    <div class="wish-view-toolbar">
+      <div class="wish-view-toggle" role="group" aria-label="Want to add view">
+        <button type="button" data-wish-view="list" aria-pressed="true">List</button>
+        <button type="button" data-wish-view="filter" aria-pressed="false">Filter by status</button>
+      </div>
+      <div class="wish-status-filters" id="wishStatusFilters" hidden></div>
+    </div>
+    <div class="wish-grid" id="wishGrid"></div>
+    <div class="calc-row" style="margin-top:12px;">
+      <div>
+        <label>Ticker</label>
+        <input id="wishTicker" placeholder="DEMO-A" style="width:120px;text-transform:uppercase">
+      </div>
+      <button class="btn" id="wishAdd">Add to list</button>
+      <span class="note" id="wishMsg" style="margin:0;"></span>
+    </div>
+    <div class="note">Save a target price for your own reference. <b>→ plan</b> drops a name
+      into the allocation shaper below at 0% so you can pull its line up when the money is ready.</div>
+  </div>
+
+  <!-- ══════════ MORNING PROMPT WATCHLIST — watched, not owned ══════════ -->
+  <h2 class="sec">I watch but do not own</h2>
+  <div class="calc" id="promptWatchCard">
+    <div class="wish-grid" id="promptWatchGrid"></div>
+    <div class="calc-row" style="margin-top:12px;">
+      <div>
+        <label>Ticker</label>
+        <input id="promptWatchTicker" placeholder="DEMO-B" style="width:120px;text-transform:uppercase">
+      </div>
+      <button class="btn" id="promptWatchAdd">Add to watchlist</button>
+      <span class="note" id="promptWatchMsg" style="margin:0;"></span>
+    </div>
+    <details class="status-manager" id="statusManager">
+      <summary>Manage status labels and colors</summary>
+      <div class="calc-row">
+        <div><label for="newStatusLabel">New status</label><input id="newStatusLabel" type="text" maxlength="20" placeholder="DCA"></div>
+        <div><label for="newStatusColor">Capsule color</label><input id="newStatusColor" type="color" value="#6b7280" aria-label="New status color"></div>
+        <button class="btn" id="addStatusOption" type="button">Add status</button>
+        <span class="note" id="statusOptionMsg" style="margin:0;" aria-live="polite"></span>
+      </div>
+      <div class="status-option-list" id="statusOptionList"></div>
+    </details>
+    <div class="note">This is the morning prompt’s “I WATCH but do not own” list. Remove names here
+      or add one to Want to Add; the next prompt updates automatically. Held names and names
+      already in Want to Add are hidden here.</div>
+  </div>
+
+  <!-- ══════════ PULLING — drag each line to the allocation you want ══════════ -->
+  <h2 class="sec">Shape your portfolio
+    <span style="text-transform:none;letter-spacing:0;font-size:12px;">
+      — drag a line to the allocation you want · biggest first · % of the whole portfolio</span></h2>
+  <div class="calc">
+    <div id="planStats">
+      <div class="stat"><span class="lbl2">Unallocated if this plan runs</span>
+        <span class="big" id="statUnalloc">—</span></div>
+
+      <div class="stat"><label class="lbl2" for="budget">Portfolio value · optional</label>
+        <input id="budget" type="number" placeholder="Any currency" min="0" step="any" style="width:100%"></div>
+      <div class="stat"><span class="lbl2">Tracked shortfall</span><span class="big" id="statNeed">—</span></div>
+    </div>
+    <div class="note">Compare targets with exported weights. Enter a portfolio value to estimate gaps in the same currency for this session. Without a value, gaps are in percentage points.</div>
+    <table class="alloc" id="planTable">
+      <thead><tr>
+        <th>Ticker</th><th class="plan-status-col">Status</th><th class="hide-sm" style="text-align:left">Name</th>
+        <th class="pull-col">Pull</th>
+        <th>Target</th><th>Now</th>
+        <th class="act-col">To reach target</th><th></th>
+      </tr></thead>
+      <tbody id="planBody"></tbody>
+    </table>
+
+    {# Sticky save bar — appears only when something is actually changed. #}
+    <div id="saveBar">
+      <span class="msg"></span>
+      <button class="btn" onclick="doSave()">Save changes</button>
+      <button class="btn ghost" onclick="discardEdits()">Discard</button>
+    </div>
+
+    <div class="calc-row" style="margin-top:12px;">
+      <div>
+        <label>Add ticker</label>
+        <input id="planTicker" placeholder="DEMO-C" style="width:120px;text-transform:uppercase">
+      </div>
+      <div>
+        <label>Start at %</label>
+        <input type="number" id="planPct" min="0" max="100" step="0.5" placeholder="10">
+      </div>
+      <button class="btn" id="planAdd">Add</button>
+      <button class="btn ghost" id="planLoad" title="Fill the plan with what you own right now, at today's actual percentages">⤓ Load holdings</button>
+      <span id="planMsg" class="note" style="margin:0;"></span>
+    </div>
+    <div class="note" id="planSummary"></div>
+  </div>
+
+  <!-- ══════════ MYR DEPOSIT LOG ══════════ -->
+  <h2 class="sec">Money in — MYR you actually deposited</h2>
+  <div class="calc" id="depCard">
+    <div class="dep-head">
+      <div>
+        <span class="lbl2" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);display:block;margin-bottom:2px;">Total deposited</span>
+        <span class="dep-total" id="depTotal">RM 0.00</span>
+        <span class="subcell" id="depMeta"></span>
+      </div>
+      <div class="dep-worth subcell" id="depWorth"></div>
+    </div>
+
+    <div class="calc-row" style="margin:14px 0 6px;">
+      <div>
+        <label>Date</label>
+        <input type="date" id="depDate">
+      </div>
+      <div>
+        <label>Amount (RM)</label>
+        <input type="number" id="depAmt" min="0.01" step="0.01" placeholder="1000.00" style="width:130px">
+      </div>
+      <div style="flex:1 1 140px;">
+        <label>Note <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+        <input id="depNote" placeholder="monthly top-up" style="width:100%">
+      </div>
+      <button class="btn" id="depAdd">Add deposit</button>
+      <span class="note" id="depMsg" style="margin:0;"></span>
+    </div>
+
+    <ul class="dep-list" id="depList"></ul>
+    <div class="note">Record deposits manually in MYR. Importing positions leaves this log unchanged.</div>
+  </div>
+
+  <h2 class="sec" id="positions">Positions — imported holdings</h2>
+  <div style="overflow:auto">
+  <table class="alloc">
+    <thead><tr><th>Ticker</th><th>Quantity</th><th>Avg cost</th><th>Price</th><th>Value</th><th>Portfolio %</th></tr></thead>
+    <tbody>
+    {% for p in report.positions %}
+      <tr>
+        <td>{% if '/' not in p.symbol and ':' not in p.symbol %}
+          <a class="thesis-ticker" href="/thesis/{{ p.symbol|urlencode }}">{{ p.symbol }}</a>
+          <select class="investment-status-select" data-investment-status="{{ p.symbol|upper }}" aria-label="Investment status for {{ p.symbol }}"></select>
+          {% else %}{{ p.symbol }}{% endif %}
+          <div class="subcell">{{ p.name }}</div></td>
+        <td data-l="Quantity">{{ p.quantity }}</td>
+        <td data-l="Average cost">{{ p.average_cost or '—' }}</td>
+        <td data-l="Price">{{ p.current_price or '—' }}</td>
+        <td data-l="Market value">{{ p.currency }} {{ "{:,.2f}".format(p.market_value|float) }}</td>
+        <td data-l="Portfolio %" class="barcell">{% if p.weight_pct is not none %}
+          <span class="b" style="width:{{ [100,[0,p.weight_pct|float]|max]|min }}%"></span><span class="t">{{ p.weight_pct }}%</span>
+          {% else %}—{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6">Choose a Moomoo positions CSV above to get started.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<script src="/static/import.js" defer></script>
+<script>
+const REPORT = {{ report|tojson }};
+const tickerPattern = /^[A-Z0-9][A-Z0-9._+=^-]{0,31}$/;
+const weights = new Map();
+for (const p of REPORT.positions) {
+  const symbol = p.symbol.toUpperCase();
+  const old = weights.get(symbol);
+  weights.set(symbol, old === null || p.weight_pct === null ? null : (old || 0) + Number(p.weight_pct));
+}
+const INVESTMENT_STATUSES = {};
+let INVESTMENT_STATUS_READ_ONLY = false;
+let STATUS_OPTIONS_READ_ONLY = false;
+const DEFAULT_STATUS_OPTIONS=[{label:'Buy now',color:'#16a34a'},{label:'Hold',color:'#d97706'},{label:'Not yet',color:'#dc2626'}];
+let INVESTMENT_STATUS_OPTIONS=DEFAULT_STATUS_OPTIONS;
+let THESIS_TEMPLATE=null;
+function safeStatusColor(value){return /^#[0-9a-f]{6}$/i.test(value||'')?value:'#6b7280';}
+function escStatus(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function statusOptionMarkup(){return `<option value="">Set status</option>`+INVESTMENT_STATUS_OPTIONS.map(option=>`<option value="${escStatus(option.label)}">${escStatus(option.label)}</option>`).join('');}
+let WISH_ITEMS=[];
+let WISH_VIEW_MODE='list';
+let WISH_STATUS_FILTER='';
+function renderWishFilters(){
+  const bar=document.getElementById('wishStatusFilters');if(!bar)return;
+  bar.hidden=WISH_VIEW_MODE!=='filter';
+  if(WISH_VIEW_MODE!=='filter')return;
+  const counts=Object.fromEntries(INVESTMENT_STATUS_OPTIONS.map(row=>[row.label,0]));
+  WISH_ITEMS.forEach(row=>{const status=INVESTMENT_STATUSES[row.ticker];if(status in counts)counts[status]++;});
+  const filters=[{label:'All',value:''},...INVESTMENT_STATUS_OPTIONS.map(row=>({...row,value:row.label}))];
+  if(WISH_STATUS_FILTER&&!filters.some(row=>row.value===WISH_STATUS_FILTER))WISH_STATUS_FILTER='';
+  bar.innerHTML=filters.map(row=>`<button type="button" class="wish-filter" data-wish-filter="${escStatus(row.value)}" aria-pressed="${WISH_STATUS_FILTER===row.value}" ${row.color?`style="--status-color:${safeStatusColor(row.color)}"`:''}>${escStatus(row.label)} <span>${row.value?counts[row.value]||0:WISH_ITEMS.length}</span></button>`).join('');
+}
+function renderStatusOptions(){
+  document.querySelectorAll('[data-investment-status]').forEach(select=>{
+    const prior=select.value;select.innerHTML=statusOptionMarkup();select.value=prior;
+  });
+  const list=document.getElementById('statusOptionList');
+  if(list)list.innerHTML=INVESTMENT_STATUS_OPTIONS.map((option,index)=>`<div class="status-option-row" data-status-row="${index}">
+    <input type="text" maxlength="20" value="${escStatus(option.label)}" aria-label="Status label">
+    <input type="color" value="${safeStatusColor(option.color)}" aria-label="${escStatus(option.label)} color">
+    <span class="status-option-pill" style="--status-color:${safeStatusColor(option.color)}">${escStatus(option.label)}</span>
+    <button class="btn" type="button" data-status-save="${index}">Save</button>
+    <button class="btn" type="button" data-status-delete="${index}">Delete</button>
+  </div>`).join('');
+  const manager=document.getElementById('statusManager');
+  if(manager)manager.querySelectorAll('input,button').forEach(control=>control.disabled=STATUS_OPTIONS_READ_ONLY);
+  renderWishFilters();
+}
+function statusClass(value){return value?'status-custom':'';}
+function statusControl(ticker,extraClass=''){
+  return `<select class="investment-status-select ${extraClass}" data-investment-status="${ticker}" aria-label="Investment status for ${ticker}">
+    ${statusOptionMarkup()}</select>`;
+}
+function paintInvestmentStatus(ticker){
+  document.querySelectorAll('[data-investment-status]').forEach(select=>{
+    if(select.dataset.investmentStatus!==ticker)return;
+    const value=INVESTMENT_STATUSES[ticker]||'';
+    select.value=value;
+    select.classList.remove('status-buy-now','status-hold','status-not-yet','status-custom');
+    const color=statusClass(value); if(color)select.classList.add(color);
+    if(value){const option=INVESTMENT_STATUS_OPTIONS.find(row=>row.label===value);if(option)select.style.setProperty('--status-color',safeStatusColor(option.color));}
+    else select.style.removeProperty('--status-color');
+    select.disabled=INVESTMENT_STATUS_READ_ONLY;
+  });
+}
+async function loadInvestmentStatuses(){
+  try{
+    const templateResponse=await fetch('/api/thesis-template',{cache:'no-store'});
+    const templateData=await templateResponse.json();
+    if(!templateResponse.ok||!templateData.ok)throw new Error(templateData.error||'Status options unavailable');
+    THESIS_TEMPLATE=templateData.template||{};
+    STATUS_OPTIONS_READ_ONLY=!!templateData.read_only;
+    INVESTMENT_STATUS_OPTIONS=Array.isArray(THESIS_TEMPLATE.investment_status_options)
+      ?THESIS_TEMPLATE.investment_status_options:DEFAULT_STATUS_OPTIONS;
+    renderStatusOptions();
+    const manager=document.getElementById('statusManager');
+    if(manager){manager.querySelectorAll('input,button').forEach(control=>control.disabled=!!templateData.read_only);}
+    const response=await fetch('/api/investment-statuses',{cache:'no-store'});
+    let data;
+    if(response.status===404){
+      const tickers=[...new Set([...document.querySelectorAll('[data-investment-status]')]
+        .map(select=>select.dataset.investmentStatus))];
+      const records=await Promise.all(tickers.map(async ticker=>{
+        const result=await fetch('/api/thesis/'+encodeURIComponent(ticker),{cache:'no-store'});
+        const record=await result.json();
+        if(!result.ok||!record.ok)throw new Error(record.error||`${ticker} status unavailable`);
+        return {ticker,status:record.thesis.investment_status||'',read_only:!!record.read_only};
+      }));
+      data={ok:true,statuses:Object.fromEntries(records.map(row=>[row.ticker,row.status])),
+        read_only:records.some(row=>row.read_only)};
+    }else{
+      data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Statuses unavailable');
+    }
+    if(!data.ok)throw new Error(data.error||'Statuses unavailable');
+    Object.assign(INVESTMENT_STATUSES,data.statuses||{});
+    INVESTMENT_STATUS_READ_ONLY=!!data.read_only;
+    document.querySelectorAll('[data-investment-status]').forEach(select=>paintInvestmentStatus(select.dataset.investmentStatus));
+  }catch(error){
+    INVESTMENT_STATUS_READ_ONLY=true;
+    document.querySelectorAll('[data-investment-status]').forEach(select=>select.disabled=true);
+    const msg=document.getElementById('investmentStatusMsg'); if(msg)msg.textContent='Investment statuses unavailable; reconnect and refresh to edit.';
+  }
+}
+document.querySelectorAll('[data-wish-view]').forEach(button=>button.addEventListener('click',()=>{
+  WISH_VIEW_MODE=button.dataset.wishView;
+  document.querySelectorAll('[data-wish-view]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  renderWishFilters();wishRender(WISH_ITEMS);
+}));
+document.getElementById('wishStatusFilters').addEventListener('click',event=>{
+  const button=event.target.closest('[data-wish-filter]');if(!button)return;
+  WISH_STATUS_FILTER=button.dataset.wishFilter;renderWishFilters();wishRender(WISH_ITEMS);
+});
+document.getElementById('statusOptionList').addEventListener('click',async event=>{
+  const save=event.target.closest('[data-status-save]'),remove=event.target.closest('[data-status-delete]');
+  if(!save&&!remove)return;
+  const index=Number((save||remove).dataset[save?'statusSave':'statusDelete']);
+  const old=INVESTMENT_STATUS_OPTIONS[index];if(!old)return;
+  const row=(save||remove).closest('.status-option-row'),label=row.querySelector('input[type=text]').value.trim(),color=safeStatusColor(row.querySelector('input[type=color]').value),msg=document.getElementById('statusOptionMsg');
+
+  if(!THESIS_TEMPLATE){msg.textContent='Thesis template did not load. Reload the page first.';return;}
+  let next=[...INVESTMENT_STATUS_OPTIONS],rename_status;
+  if(remove){
+    const count=Object.values(INVESTMENT_STATUSES).filter(value=>value===old.label).length;
+    if(!confirm(`Delete “${old.label}”${count?`? This clears it from ${count} ticker${count===1?'':'s'}.`:'?'}`))return;
+    next.splice(index,1);if(WISH_STATUS_FILTER===old.label)WISH_STATUS_FILTER='';
+  }else{
+    if(!label){msg.textContent='Enter a status name.';return;}
+    if(next.some((item,i)=>i!==index&&item.label.toLowerCase()===label.toLowerCase())){msg.textContent='That status already exists.';return;}
+    next[index]={label,color};if(label!==old.label)rename_status={from:old.label,to:label};
+    if(WISH_STATUS_FILTER===old.label)WISH_STATUS_FILTER=label;
+  }
+  const control=save||remove;control.disabled=true;msg.textContent='Saving…';
+  try{
+    const template={...THESIS_TEMPLATE,investment_status_options:next};
+    const response=await fetch('/api/thesis-template',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({template,rename_status})});
+    const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'Could not update status');
+    THESIS_TEMPLATE=result.template;INVESTMENT_STATUS_OPTIONS=THESIS_TEMPLATE.investment_status_options||[];
+    if(rename_status)Object.keys(INVESTMENT_STATUSES).forEach(ticker=>{if(INVESTMENT_STATUSES[ticker]===rename_status.from)INVESTMENT_STATUSES[ticker]=rename_status.to;});
+    if(remove)Object.keys(INVESTMENT_STATUSES).forEach(ticker=>{if(INVESTMENT_STATUSES[ticker]===old.label)INVESTMENT_STATUSES[ticker]='';});
+    renderStatusOptions();document.querySelectorAll('[data-investment-status]').forEach(select=>paintInvestmentStatus(select.dataset.investmentStatus));
+    wishRender(WISH_ITEMS);msg.textContent=remove?`${old.label} deleted.`:`${old.label===label?'Status saved':`${old.label} renamed to ${label}`} locally.`;
+  }catch(error){msg.textContent=error.message||'Could not update status.';}
+  finally{renderStatusOptions();}
+});
+document.getElementById('addStatusOption').addEventListener('click',async()=>{
+  const input=document.getElementById('newStatusLabel'),msg=document.getElementById('statusOptionMsg');
+  const label=input.value.trim(),color=safeStatusColor(document.getElementById('newStatusColor').value);
+  if(!THESIS_TEMPLATE){msg.textContent='Thesis template did not load. Reload the page first.';return;}
+  if(!label){msg.textContent='Enter a status name.';return;}
+  if(INVESTMENT_STATUS_OPTIONS.some(row=>row.label.toLowerCase()===label.toLowerCase())){msg.textContent='That status already exists.';return;}
+  if(INVESTMENT_STATUS_OPTIONS.length>=23){msg.textContent='The limit of 20 custom statuses has been reached.';return;}
+  const button=document.getElementById('addStatusOption');button.disabled=true;msg.textContent='Saving…';
+  try{
+    const template={...THESIS_TEMPLATE,investment_status_options:[...INVESTMENT_STATUS_OPTIONS,{label,color}]};
+    const response=await fetch('/api/thesis-template',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({template})});
+    const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'Could not save status');
+    THESIS_TEMPLATE=result.template;INVESTMENT_STATUS_OPTIONS=THESIS_TEMPLATE.investment_status_options||[];
+    renderStatusOptions();input.value='';msg.textContent=`${label} added locally.`;
+  }catch(error){msg.textContent=error.message||'Could not save status.';}
+  finally{button.disabled=INVESTMENT_STATUS_READ_ONLY;}
+});
+async function saveInvestmentStatus(select){
+  const ticker=select.dataset.investmentStatus;
+  const prior=INVESTMENT_STATUSES[ticker]||'';
+  const status=select.value;
+  if(!status){select.value=prior;return;}
+  document.querySelectorAll('[data-investment-status]').forEach(control=>{
+    if(control.dataset.investmentStatus===ticker)control.disabled=true;
+  });
+  const msg=document.getElementById('investmentStatusMsg');
+  try{
+    let response=await fetch('/api/investment-statuses',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ticker,status})});
+    let data;
+    if(response.status===404){
+      const latestResponse=await fetch('/api/thesis/'+encodeURIComponent(ticker),{cache:'no-store'});
+      const latest=await latestResponse.json();
+      if(!latestResponse.ok||!latest.ok||latest.read_only)throw new Error(latest.error||'Shared thesis is read-only');
+      latest.thesis.investment_status=status;
+      response=await fetch('/api/thesis/'+encodeURIComponent(ticker),{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({thesis:latest.thesis})});
+      data=await response.json();
+      if(response.ok&&data.ok)data={...data,status:data.thesis.investment_status};
+    }else data=await response.json();
+    if(!response.ok||!data.ok)throw new Error(data.error||'Status could not be saved');
+    INVESTMENT_STATUSES[ticker]=data.status;
+    paintInvestmentStatus(ticker);
+    renderWishFilters();
+    if(WISH_ITEMS.some(row=>row.ticker===ticker))wishRender(WISH_ITEMS);
+    if(msg)msg.textContent=`${ticker}: ${data.status} saved locally.`;
+  }catch(error){
+    INVESTMENT_STATUSES[ticker]=prior;
+    paintInvestmentStatus(ticker);
+    if(msg)msg.textContent=error.message;
+  }
+}
+document.addEventListener('change',event=>{
+  if(event.target.matches('[data-investment-status]'))saveInvestmentStatus(event.target);
+});
+
+let PLAN = {};
+let SAVED = JSON.parse(JSON.stringify(PLAN));
+
+const names = new Map(REPORT.positions.map(p => [p.symbol.toUpperCase(),p.name]));
+const budget = document.getElementById('budget');
+budget.addEventListener('input', planRender);
+function gapText(points){
+  const value = Number(budget.value);
+  if(value > 0) return (points*value/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return points.toFixed(2)+' pp';
+}
+function rowMath(tkr, tgt){
+  const curPct = weights.has(tkr) ? weights.get(tkr) : 0;
+  return {pos:weights.has(tkr),curPct,need:curPct===null ? null : tgt-curPct};
+}
+function actionText(tkr, spec){
+  const control = `<button class="trk ${spec.track?'on':''}" onclick="toggleTrack('${tkr}')" title="Toggle gap tracking">${spec.track?'✓':'Track'}</button> `;
+  const gap = rowMath(tkr, spec.pct).need;
+  if(!spec.track) return {html:control, cls:''};
+  const detail = gap===null ? 'Weight unavailable' : Math.abs(gap)<0.000001 ? 'On target' : gapText(Math.abs(gap)) + (gap>0?' below':' above');
+  return {html:control+detail,cls:''};
+}
+function toggleTrack(tkr){
+  if (PLAN[tkr]) PLAN[tkr].track = !PLAN[tkr].track;
+  planRender();
+}
+
+function updatePullBar(row, v){
+  const w = Math.min(v, 100) / 100 * 100;
+  const b = row.querySelector('.pull-b'), h = row.querySelector('.pull-handle'),
+        t = row.querySelector('.pull-t');
+  if (b) b.style.width = w + '%';
+  if (h) h.style.left = w + '%';
+  if (t){ t.textContent = v.toFixed(1) + '%'; t.style.left = w + '%';
+          t.classList.toggle('t-flip', w > 78); }
+}
+
+function planRow(tkr, spec){
+  const tgt = spec.pct;
+  const m = rowMath(tkr, tgt);
+  const a = actionText(tkr, spec);
+  const w = Math.min(tgt, 100) / 100 * 100;
+  return `<tr data-tkr="${tkr}">
+    <td><a class="thesis-ticker" href="/thesis/${encodeURIComponent(tkr)}">${tkr}</a>${m.pos ? '' : ' <span class="pill">not held</span>'}<span class="dirty-flag"></span></td>
+    <td data-l="Status" class="plan-status-col">${statusControl(tkr,'plan-status-control')}</td>
+    <td data-l="Name" class="hide-sm" style="color:var(--text-3)">${escStatus(names.get(tkr)) || '—'}</td>
+    <td class="pull-cell">
+      <div class="pullwrap">
+        <div class="pull-track"></div>
+        <div class="pull-b" style="width:${w}%"></div>
+        <div class="pull-handle" style="left:${w}%"></div>
+        <span class="pull-t ${w > 78 ? 't-flip' : ''}" style="left:${w}%">${tgt.toFixed(1)}%</span>
+        <input type="range" class="pool" data-tkr="${tkr}" min="0" max="100" step="0.1" value="${Math.min(tgt,100)}">
+      </div></td>
+    <td data-l="Target" class="tgt-cell"><input type="number" class="tgt-num" data-tkr="${tkr}" min="0" max="100" step="0.1" value="${tgt}">%</td>
+    <td data-l="Now" class="c-now">${m.curPct===null?'—':m.curPct.toFixed(2)+'%'}</td>
+    <td data-l="To reach" class="c-act ${a.cls}">${a.html}</td>
+    <td data-l=""><button class="btn ghost plan-rm" style="padding:3px 9px;font-size:12px" title="Remove ${tkr} from the plan"
+        aria-label="Remove ${tkr} from the plan" onclick="planRemove('${tkr}')">✕<span class="rm-txt"> remove</span></button></td>
+  </tr>`;
+}
+
+function planRender(){
+  const body = document.getElementById('planBody');
+
+  const keys = Object.keys(PLAN).sort((a,b) => (PLAN[b].pct - PLAN[a].pct) || a.localeCompare(b));
+  body.innerHTML = keys.length
+    ? keys.map(k => planRow(k, PLAN[k])).join('')
+    : `<tr><td colspan="8" style="color:var(--text-3)">No plan yet — add a ticker below, or “Load holdings”.</td></tr>`;
+  keys.forEach(paintInvestmentStatus);
+  updateStats();
+}
+
+function updateStats(){
+
+  const targets = Object.entries(PLAN);
+  const remaining = 100-targets.reduce((sum,[k,spec]) => sum+spec.pct,0);
+  document.getElementById('statUnalloc').textContent = Math.abs(remaining).toFixed(1)+'%'+(remaining < -1e-6?' over':'');
+  const gaps = targets.filter(([k,spec])=>spec.track).map(([k,spec])=>rowMath(k,spec.pct).need);
+  document.getElementById('statNeed').textContent = !gaps.length ? '—' : gaps.includes(null) ? 'Missing weight' : gapText(gaps.reduce((sum,n)=>sum+Math.max(n,0),0));
+  const held = [...weights.keys()].filter(t => !(t in PLAN));
+  document.getElementById('planSummary').innerHTML =
+    held.length ? `Held with no target set: <b>${held.join(', ')}</b>.` : '';
+  updateSaveBar();
+}
+
+let _rafQueued = false;
+document.getElementById('planBody').addEventListener('input', e => {
+  const tkr = e.target.dataset && e.target.dataset.tkr;
+  if (!tkr) return;
+  let v = parseFloat(e.target.value);
+  if (isNaN(v) || v < 0) v = 0;
+  if (v > 100) v = 100;
+  v = Math.round(v * 10) / 10;
+  if (!PLAN[tkr]) PLAN[tkr] = {pct: v, track: false};
+  PLAN[tkr].pct = v;
+  const row = e.target.closest('tr');
+  const slider = row.querySelector('input.pool');
+  const num = row.querySelector('input.tgt-num');
+  if (e.target === slider && num) num.value = v;
+  if (e.target === num && slider) slider.value = Math.min(v, 100);
+  updatePullBar(row, v);
+  const a = actionText(tkr, PLAN[tkr]);
+  const act = row.querySelector('.c-act');
+  act.innerHTML = a.html; act.className = 'c-act ' + a.cls;
+  if (!_rafQueued){
+    _rafQueued = true;
+    requestAnimationFrame(() => { _rafQueued = false; updateStats(); });
+  }
+});
+
+document.getElementById('planBody').addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.tkr) planRender();
+});
+
+function planRemove(t){ delete PLAN[t]; planRender(); }
+
+function isDirty(t){
+  const a = SAVED[t], b = PLAN[t];
+  if (!a || !b) return a !== b;
+  return a.pct !== b.pct || a.track !== b.track;
+}
+function anyDirty(){
+  return [...new Set([...Object.keys(PLAN), ...Object.keys(SAVED)])].some(isDirty);
+}
+function updateSaveBar(){
+  const bar = document.getElementById('saveBar');
+  if (!bar) return;
+  const changed = [...new Set([...Object.keys(PLAN), ...Object.keys(SAVED)])].filter(isDirty);
+  bar.classList.toggle('on', changed.length > 0);
+  if (changed.length){
+    bar.querySelector('.msg').innerHTML =
+      `<b>${changed.length} unsaved</b> — ${changed.slice(0,4).join(', ')}${changed.length > 4 ? '…' : ''}`;
+  }
+  document.querySelectorAll('#planBody tr').forEach(tr => {
+    const d = isDirty(tr.dataset.tkr);
+    tr.classList.toggle('dirty', d);
+    const f = tr.querySelector('.dirty-flag');
+    if (f) f.textContent = d ? '● unsaved' : '';
+  });
+}
+async function doSave(){
+  const bar = document.getElementById('saveBar');
+  const msg = bar.querySelector('.msg');
+  msg.innerHTML = 'saving…';
+  try {
+    const j = await (await fetch('/api/allocation/targets', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({targets: PLAN})})).json();
+    if (j.ok){
+      PLAN = j.targets || {};
+      SAVED = JSON.parse(JSON.stringify(PLAN));
+      planRender();
+      const m = document.getElementById('planMsg');
+      m.innerHTML = '<span style="color:var(--buy-now-ink)">saved ✓</span>';
+      setTimeout(() => { m.innerHTML = ''; }, 2500);
+    } else { msg.innerHTML = '<span style="color:var(--avoid-ink)">save failed</span>'; }
+  } catch(e){ msg.innerHTML = '<span style="color:var(--avoid-ink)">save failed</span>'; }
+}
+function discardEdits(){ PLAN = JSON.parse(JSON.stringify(SAVED)); planRender(); }
+window.addEventListener('beforeunload', e => {
+  if (anyDirty()){ e.preventDefault(); e.returnValue = ''; }
+});
+
+document.getElementById('planAdd').addEventListener('click', () => {
+  const t = (document.getElementById('planTicker').value || '').trim().toUpperCase();
+  const p = parseFloat(document.getElementById('planPct').value);
+  if (!tickerPattern.test(t) || isNaN(p) || p < 0 || p > 100){ alert('Enter a ticker and a starting % between 0 and 100.'); return; }
+  PLAN[t] = {pct: p, track: true};
+  document.getElementById('planTicker').value = '';
+  document.getElementById('planPct').value = '';
+  planRender();
+});
+document.getElementById('planLoad').addEventListener('click', () => {
+
+  for (const [ticker,pct] of weights){
+    if(tickerPattern.test(ticker) && !(ticker in PLAN)) PLAN[ticker] = {pct:Math.min(100,Math.max(0,Math.round((pct || 0)*10)/10)),track:false};
+  }
+  document.getElementById('planMsg').textContent='New rows use imported weights or zero when unavailable. Review before saving.';
+  planRender();
+});
+['planTicker','planPct'].forEach(id =>
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('planAdd').click();
+  }));
+
+planRender();
+
+async function loadSavedTargets(){
+  try {
+    const j = await (await fetch('/api/allocation/targets')).json();
+    if (j.ok && j.targets && !anyDirty() && JSON.stringify(j.targets) !== JSON.stringify(PLAN)){
+      PLAN = j.targets;
+      SAVED = JSON.parse(JSON.stringify(PLAN));
+      planRender();
+    }
+  } catch(e){}
+}
+loadSavedTargets();
+
+async function wishRender(tickers){
+  WISH_ITEMS=Array.isArray(tickers)?tickers:[];
+  renderWishFilters();
+  const visible=WISH_VIEW_MODE==='filter'&&WISH_STATUS_FILTER
+    ?WISH_ITEMS.filter(row=>(INVESTMENT_STATUSES[row.ticker]||'')===WISH_STATUS_FILTER):WISH_ITEMS;
+  const grid = document.getElementById('wishGrid');
+  if (!visible.length){
+    grid.innerHTML = WISH_ITEMS.length?`<span class="wish-empty">No stocks have this status yet.</span>`:`<span class="wish-empty">Nothing here yet — add a name you're eyeing (e.g. DEMO-A).</span>`;
+    return;
+  }
+  grid.innerHTML = visible.map(r => `<div class="wish-chip" data-tkr="${r.ticker}">
+      <div class="wish-top">
+        <a class="wish-tkr thesis-ticker" href="/thesis/${encodeURIComponent(r.ticker)}">${r.ticker}</a>
+        ${statusControl(r.ticker)}
+        ${r.hit_at ? `<span class="wish-hit" title="alert fired ${r.hit_at}">🔔 hit</span>` : ''}
+        <span class="wish-px" id="wp-${r.ticker}"></span>
+      </div>
+      <div class="wish-meta" id="wm-${r.ticker}">${escStatus(names.get(r.ticker)) || "Added "+escStatus(r.added)}</div>
+      <div class="wish-row2">
+        <input class="wish-alert ${r.alert_price ? 'armed' : ''}" type="number" step="0.01" min="0"
+               id="wa-${r.ticker}" value="${r.alert_price ?? ''}" placeholder="Target price"
+               title="Your target buy price, shown on the ticker's page. No alert is sent."
+               onchange="wishAlert('${r.ticker}', this.value)">
+        <button class="wish-act" onclick="wishToPlan('${r.ticker}')" title="Drop into the shaper below at 0% — pull its line up when the money is ready">→ plan</button>
+        <button class="wish-del" onclick="wishDelete('${r.ticker}')" title="remove from list">✕</button>
+      </div>
+    </div>`).join('');
+  visible.forEach(r=>paintInvestmentStatus(r.ticker));
+}
+
+async function wishLoad(){
+  try { wishRender((await (await fetch('/api/allocation/wishlist')).json()).tickers || []); }
+  catch(e){ document.getElementById('wishMsg').textContent = 'list unavailable'; }
+}
+
+document.getElementById('wishAdd').addEventListener('click', async () => {
+  const t = (document.getElementById('wishTicker').value || '').trim().toUpperCase();
+  const msg = document.getElementById('wishMsg');
+  if (!t){ return; }
+  const j = await (await fetch('/api/allocation/wishlist', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({ticker: t})})).json();
+  if (j.ok){ wishRender(j.tickers); promptWatchLoad(); msg.textContent = ''; document.getElementById('wishTicker').value = ''; }
+  else msg.textContent = j.error || 'failed';
+});
+document.getElementById('wishTicker').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('wishAdd').click();
+});
+
+async function wishAlert(t, val){
+  const box = document.getElementById('wa-' + t);
+  const j = await (await fetch('/api/allocation/wishlist', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ticker: t, alert: val === '' ? null : val})})).json();
+  const msg = document.getElementById('wishMsg');
+  if (j.ok){
+    WISH_ITEMS = j.tickers;
+    box.classList.toggle('armed', val !== '');
+    msg.innerHTML = val === ''
+      ? `<span style="color:var(--text-3)">${t} target cleared</span>`
+      : `<span style="color:var(--buy-now-ink)">${t} target saved at ${val} ✓</span>`;
+    setTimeout(() => { msg.innerHTML = ''; }, 3500);
+  } else { msg.textContent = j.error || 'failed'; }
+}
+
+async function wishDelete(t){
+  const j = await (await fetch('/api/allocation/wishlist', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({delete: t})})).json();
+  if (j.ok) {wishRender(j.tickers); promptWatchLoad();}
+}
+
+function wishToPlan(t){
+  if (!(t in PLAN)) PLAN[t] = {pct: 0, track: true};
+  else PLAN[t].track = true;
+  planRender();
+  document.getElementById('planTable').scrollIntoView({behavior:'smooth', block:'center'});
+}
+wishLoad();
+loadInvestmentStatuses();
+
+async function promptWatchRender(tickers){
+  const grid = document.getElementById('promptWatchGrid');
+  if (!tickers.length){
+    grid.innerHTML = `<span class="wish-empty">No unowned prompt-watch names. Add a ticker below.</span>`;
+    return;
+  }
+  grid.innerHTML = tickers.map(t => `<div class="wish-chip" data-tkr="${t}">
+      <div class="wish-top">
+        <a class="wish-tkr thesis-ticker" href="/thesis/${encodeURIComponent(t)}">${t}</a>
+        <span class="wish-px" id="pwp-${t}"></span>
+      </div>
+      <div class="wish-meta" id="pwm-${t}">…</div>
+      <div class="wish-row2">
+        <button class="wish-act" onclick="promptWatchToWant('${t}')" title="Move into Want to Add">→ Want to Add</button>
+        <button class="wish-del" onclick="promptWatchDelete('${t}')" title="remove from morning prompt">✕</button>
+      </div>
+    </div>`).join('');
+  tickers.forEach(t=>{
+    const px=document.getElementById('pwp-'+t);if(px)px.textContent='—';
+    const meta=document.getElementById('pwm-'+t);if(meta)meta.textContent='';
+  });
+}
+
+async function promptWatchLoad(){
+  const msg = document.getElementById('promptWatchMsg');
+  try {
+    const r = await fetch('/api/allocation/prompt-watchlist');
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || 'list unavailable');
+    await promptWatchRender(j.available || []);
+    msg.textContent = '';
+  } catch(e){ msg.textContent = e.message || 'list unavailable'; }
+}
+
+document.getElementById('promptWatchAdd').addEventListener('click', async () => {
+  const input = document.getElementById('promptWatchTicker');
+  const ticker = (input.value || '').trim().toUpperCase();
+  const msg = document.getElementById('promptWatchMsg');
+  if (!ticker) return;
+  const r = await fetch('/api/allocation/prompt-watchlist', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({ticker})});
+  const j = await r.json();
+  if (j.ok){ input.value = ''; msg.textContent = ''; promptWatchLoad(); }
+  else msg.textContent = j.error || 'failed';
+});
+document.getElementById('promptWatchTicker').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('promptWatchAdd').click();
+});
+
+async function promptWatchDelete(ticker){
+  const r = await fetch('/api/allocation/prompt-watchlist', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({delete: ticker})});
+  const j = await r.json();
+  if (j.ok) promptWatchLoad();
+  else document.getElementById('promptWatchMsg').textContent = j.error || 'failed';
+}
+
+async function promptWatchToWant(ticker){
+  const r = await fetch('/api/allocation/wishlist', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({ticker})});
+  const j = await r.json();
+  if (j.ok){
+    wishRender(j.tickers || []);
+    promptWatchLoad();
+  } else document.getElementById('promptWatchMsg').textContent = j.error || 'failed';
+}
+promptWatchLoad();
+
+const rmFmt = n => 'RM ' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+function depRender(data){
+  document.getElementById('depTotal').textContent = rmFmt(data.total_myr || 0);
+  document.getElementById('depMeta').textContent =
+    data.count ? `  · ${data.count} deposit${data.count > 1 ? 's' : ''}` : '';
+
+  const ul = document.getElementById('depList');
+  if (!(data.deposits || []).length){
+
+    ul.innerHTML = '<li class="dep-empty">No deposits logged yet — add your first one above.</li>';
+    return;
+  }
+  ul.innerHTML = data.deposits.map(d => `<li>
+    <span class="dep-date">${d.date}</span>
+    <span class="dep-amt">${rmFmt(d.amount_myr)}</span>
+    <span class="dep-note">${(d.note || '').replace(/</g,'&lt;')}</span>
+    <button class="dep-del" title="delete this entry" onclick="depDelete(${d.id}, '${d.date}')">✕</button>
+  </li>`).join('');
+}
+
+async function depLoad(){
+  try { depRender(await (await fetch('/api/allocation/deposits')).json()); }
+  catch(e){ document.getElementById('depMsg').textContent = 'log unavailable: ' + e; }
+}
+
+document.getElementById('depAdd').addEventListener('click', async () => {
+  const date = document.getElementById('depDate').value;
+  const amt  = parseFloat(document.getElementById('depAmt').value);
+  const note = document.getElementById('depNote').value.trim();
+  const msg  = document.getElementById('depMsg');
+  if (!date || isNaN(amt) || amt <= 0){ msg.textContent = 'need a date and a positive RM amount'; return; }
+  msg.textContent = 'saving…';
+  try {
+    const j = await (await fetch('/api/allocation/deposits', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({date, amount_myr: amt, note})})).json();
+    if (j.ok){ depRender(j); msg.innerHTML = '<span style="color:var(--buy-now-ink)">logged ✓</span>';
+      document.getElementById('depAmt').value = ''; document.getElementById('depNote').value = ''; }
+    else msg.textContent = j.error || 'failed';
+  } catch(e){ msg.textContent = 'failed: ' + e; }
+});
+
+async function depDelete(id, date){
+  if (!confirm(`Delete the ${date} deposit entry? (The money log should mirror reality — only delete typos.)`)) return;
+  const j = await (await fetch('/api/allocation/deposits', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({delete_id: id})})).json();
+  if (j.ok) depRender(j);
+}
+
+document.getElementById('depDate').value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0, 10);
+document.getElementById('depAmt').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('depAdd').click();
+});
+depLoad();
+
+(() => {
+  const bar = document.getElementById('jump'); if (!bar) return;
+  const nav = document.querySelector('.topnav');   // pinned menu on desktop only; on the phone the bar sits at the top
+  document.documentElement.style.setProperty('--nav-h', (nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0) + 'px');
+  const heads = [...document.querySelectorAll('h2.sec')];
+  heads.forEach((h, i) => {
+    h.id = h.id || 'sec-' + i;
+    const a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.firstChild.textContent.split(/ — |—/)[0].trim().replace(/^I watch but do not own$/i, 'Watching');
+    bar.appendChild(a);
+  });
+  const chips = [...bar.children];
+  const mark = () => {
+    let k = 0;
+    heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 200) k = i; });
+    chips.forEach((c, i) => c.classList.toggle('on', i === k));
+    const on = chips[k]; if (on && (on.offsetLeft < bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = on.offsetLeft - 8;
+  };
+  window.addEventListener('scroll', mark, {passive: true}); mark();
+})();
+</script>
+{% endblock %}

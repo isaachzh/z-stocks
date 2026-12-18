@@ -1,0 +1,105 @@
+.note-format-toolbar {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  margin:8px 0;
+}
+.note-format-btn {
+  min-width:36px;
+  min-height:34px;
+  padding:0 9px;
+  border:1px solid var(--border-strong);
+  border-radius:var(--r-md);
+  background:var(--bg-1);
+  color:var(--text-2);
+  font-size:12px;
+  line-height:1;
+  font-family:inherit;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.note-format-btn:hover { background:var(--bg-2); }
+.note-format-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.note-format-swatch {
+  width:13px;
+  height:13px;
+  border-radius:3px;
+  background:currentColor;
+  box-shadow:inset 0 0 0 1px rgba(38,34,26,.18);
+}
+.note-swatch-red { color:#B42318; }
+.note-swatch-orange { color:#B54708; }
+.note-swatch-green { color:#067647; }
+.note-swatch-blue { color:#175CD3; }
+.note-swatch-purple { color:#6941C6; }
+.note-highlight { color:#713F12; background:#FEF0C7; border-radius:2px; padding:0 .12em; }
+.note-color-red { color:#B42318; }
+.note-color-orange { color:#B54708; }
+.note-color-green { color:#067647; }
+.note-color-blue { color:#175CD3; }
+.note-color-purple { color:#6941C6; }
+/* Native list markers sit outside the list box. Contenteditable editors clip
+   overflow, so zero-padding lists lose their marker at the editor's left edge.
+   Reserve the same gutter used by the saved-note renderer for every rich editor. */
+.mn-rich-editor ul, .mn-rich-editor ol,
+.note-rich-editor ul, .note-rich-editor ol {
+  list-style-position:outside;
+  padding-inline-start:1.5em;
+  margin-block:.35em;
+}
+.thesis-readable p.note-spacer { height:1em; min-height:1em; margin:0 !important; padding:0; }
+.thesis-readable p.note-spacer br { display:none; }
+
+.thesis-readable h4.note-heading { margin:18px 0 6px; color:var(--text-1); font-size:1.08em; font-weight:700; letter-spacing:-.01em; line-height:1.35; }
+.thesis-readable h4.note-h1, .thesis-readable h4.note-h2 { font-size:1.24em; margin:24px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+.thesis-readable h4.note-h4 { font-size:.78em; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); margin:16px 0 4px; }
+.thesis-readable > h4.note-heading:first-child { margin-top:2px; }
+.thesis-readable strong { font-weight:700; }   /* no colour: bold inside a red/green span or a highlight keeps it */
+.thesis-readable .note-lead { margin:14px 0 4px; }
+.thesis-readable li { margin:5px 0; }
+.thesis-readable li::marker { color:var(--accent); }
+.thesis-readable ul ul, .thesis-readable ol ol, .thesis-readable ul ol, .thesis-readable ol ul {
+  margin-top:3px; margin-bottom:3px;
+}
+.note-table-wrap, .note-rich-editor [data-note-table] {
+  display:block;
+  max-width:100%;
+  overflow-x:auto;
+  margin:10px 0 14px;
+}
+.note-rich-editor [data-note-table] {
+  width:max-content;
+  min-width:min(100%, 480px);
+  border-collapse:collapse;
+  table-layout:auto;
+}
+.thesis-readable .note-table {
+  width:max-content;
+  min-width:min(100%, 480px);
+  border-collapse:collapse;
+  table-layout:auto;
+  font-size:.94em;
+}
+.note-rich-editor [data-note-table] th, .note-rich-editor [data-note-table] td,
+.thesis-readable .note-table th, .thesis-readable .note-table td {
+  min-width:84px;
+  padding:8px 10px;
+  border:1px solid var(--border-strong);
+  text-align:left;
+  vertical-align:top;
+  overflow-wrap:anywhere;
+}
+.note-rich-editor [data-note-table] th, .thesis-readable .note-table th {
+  background:var(--bg-2);
+  color:var(--text-1);
+  font-weight:700;
+}
+.note-rich-editor [data-note-table] td, .thesis-readable .note-table td { background:var(--bg-1); }
+.note-rich-editor [data-note-table] td:focus, .note-rich-editor [data-note-table] th:focus {
+  outline:2px solid var(--accent);
+  outline-offset:-2px;
+}
+.note-rich-editor [data-note-table] td:empty::before { content:' '; white-space:pre; }

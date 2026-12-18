@@ -1,0 +1,4 @@
+Name,Symbol,% of Portfolio,Market Value,Quantity,Available QTY,Current price,Average Cost,Today's P/L,% Today's P/L,Unrealized P/L,% Unrealized P/L,Realized P/L,Currency,Today's Turnover,Today's Purchase@Avg Price,Today's Sales@Avg Price,Initial Margin
+"Demo Atlas, Inc.",DEMO-A,42.5%,"1,512.50",12.5,8,121.00,100.50,+7.50,+0.50%,256.25,+20.40%,0,USD,0,--,--,0
+Demo Beacon Fund,DEMO-B,35%,875.00,7,7,125.00,130.00,-14.00,-1.57%,-35.00,-3.85%,0,USD,0,--,--,0
+Demo Meranti Ltd,DEMO-MY,22.5%,"3,200.00",20,20,160.00,155.00,20.00,+0.63%,100.00,+3.23%,0,MYR,0,--,--,0

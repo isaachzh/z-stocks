@@ -1,0 +1,698 @@
+{% extends "base.html" %}
+{% block title %}Morning prompt{% endblock %}
+
+{% block content %}
+<style>
+
+  .pw { width: 100%; max-width: 1100px; margin: 0 auto; }
+  .why { background:var(--bg-2); border:1px solid var(--border); border-radius:var(--r-md);
+         padding:13px 16px; font-size:13px; line-height:1.65; color:var(--text-2);
+         margin-bottom:16px; }
+  .why b { color:var(--text-1); }
+  .briefing-disclosure { margin-top:14px; }
+  .briefing-disclosure-head { display:flex; align-items:center; gap:10px; padding:0 0 10px;
+                              border-bottom:1px solid var(--border); margin-bottom:12px; }
+  .briefing-disclosure-head h2 { margin:0; font-size:16px; color:var(--text-1); cursor:pointer; }
+  .briefing-disclosure-head .disclosure-toggle { flex:0 0 36px; min-width:36px; min-height:36px;
+      border:1px solid var(--border-strong); border-radius:var(--r-md); background:var(--bg-1);
+      color:var(--text-2); cursor:pointer; display:grid; place-items:center; font-family:inherit;
+      font-size:18px; font-weight:600; line-height:1; }
+  .briefing-disclosure-head .disclosure-toggle:hover { background:var(--bg-2); }
+  .briefing-disclosure [data-brief-body][hidden] { display:none; }
+  .barrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .desktop-brief { display:block; }
+  .mobile-brief { display:none; }
+  .morning-prompt-box { width:100%; min-height:460px; background:var(--bg-1);
+               border:1px solid var(--border-strong); border-radius:var(--r-md);
+               color:var(--text-1); font-family:var(--font-mono); font-size:12.5px;
+               line-height:1.6; padding:14px; resize:vertical;
+               font-variant-numeric:tabular-nums; }
+  .readbox { background:var(--bg-2); border:1px solid var(--border); border-radius:var(--r-md);
+           padding:12px 14px; margin-bottom:14px; font-size:13px; line-height:1.55; color:var(--text-2); }
+  .readbox b { color:var(--text-1); }
+  .read-days { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .read-day { display:flex; align-items:center; gap:6px; background:var(--bg-1);
+              border:1px solid var(--border); border-radius:999px; padding:5px 10px;
+              font-size:12.5px; cursor:pointer; user-select:none; }
+  .read-day input { accent-color:var(--accent); }
+  .read-day.today { border-color:var(--accent); font-weight:700; }
+  .my-prompts { margin-top:48px; padding-top:28px; border-top:1px solid var(--border); }
+  .my-prompts > p { max-width:72ch; color:var(--text-2); line-height:1.65; }
+  .my-prompts-head { display:flex; justify-content:space-between; align-items:center;
+                     gap:16px; margin-bottom:8px; }
+  .my-prompts-head h2 { margin:0; }
+  .custom-prompt { margin-top:16px; }
+  .custom-title-wrap { flex:1; min-width:0; }
+  .custom-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .custom-actions .btn { display:inline-flex; align-items:center; justify-content:center; }
+  .custom-editor { border-style:dashed; margin-top:16px; }
+  .prompt-name-input { width:100%; margin:0 0 10px; background:var(--bg-2);
+                       border:1px solid var(--border-strong); border-radius:var(--r-md);
+                       color:var(--text-1); padding:10px 12px;
+                       font-family:var(--font-sans); font-size:14px; font-weight:700; }
+  .prompt-name-input:focus { outline:none; border-color:var(--accent); }
+  .prompt-step { margin-top:16px; padding:18px; background:var(--bg-1);
+                 border:1px solid var(--border); border-radius:var(--r-lg); }
+  .prompt-step-head { display:flex; justify-content:space-between; align-items:flex-start;
+                      gap:18px; margin-bottom:12px; }
+  .prompt-step-title { display:flex; align-items:flex-start; gap:12px; }
+  .step-number { display:grid; place-items:center; flex:0 0 28px; height:28px;
+                 border-radius:999px; background:var(--bg-2); color:var(--accent-ink);
+                 font-family:var(--font-mono); font-size:12px; font-weight:700; }
+  .prompt-step h3 { margin:1px 0 4px; font-size:16px; }
+  .prompt-step p { margin:0; max-width:68ch; color:var(--text-2); font-size:13px;
+                   line-height:1.55; }
+  .stock-prompt-box { width:100%; min-height:300px; background:var(--bg-2);
+                      border:1px solid var(--border-strong); border-radius:var(--r-md);
+                      color:var(--text-1); font-family:var(--font-mono); font-size:12px;
+                      line-height:1.55; padding:13px; resize:vertical;
+                      font-variant-numeric:tabular-nums; }
+  .prompt-scrollbox.prompt-scroll-active { border-color:var(--accent); }
+  .prompt-move { flex:0 0 34px; width:34px; height:34px; min-width:34px; padding:0;
+                 display:grid !important; place-items:center; line-height:1; font-size:18px; }
+  .prompt-move:disabled { opacity:.4; cursor:default; }
+  .prompt-error { margin-top:14px; padding:13px 15px; border:1px solid var(--buy-half);
+                  border-radius:var(--r-md); color:var(--buy-half-ink); background:var(--bg-1); }
+  /* Action rows under saved user prompts. */
+  .editbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .editbar .btn { min-height:40px; }
+  .editbar .btn[hidden] { display:none; }
+  .editnote { flex:1; min-width:150px; font-size:12.5px; color:var(--text-3); }
+  /* Laptop: the container is narrower than 1100px, so .pw just fills it. */
+  @media (max-width: 1180px) { .pw { max-width: 100%; } }
+
+  @media (max-width: 780px) {
+    .pw { max-width: 100%; }
+    .desktop-brief { display:none; }
+    .mobile-brief { display:block; }
+    .morning-prompt-box { min-height:320px; font-size:12px; padding:11px; }
+    /* stretch, not center — the utility pair sit at different heights when one
+       label wraps to two lines, and a 4px stagger reads as broken on a phone. */
+    .barrow { gap:8px; align-items:stretch; }
+    /* The two "Ask" buttons get a full-width row each; the utility pair shares
+       one, so the phone isn't four stacked bars deep before the prompt. */
+    .barrow .btn { flex:1 1 100%; }
+    .barrow .btn.util { flex:1 1 calc(50% - 4px); font-size:12.5px; }
+    .why { font-size:12.5px; padding:11px 13px; }
+    .my-prompts { margin-top:36px; padding-top:22px; }
+    .my-prompts-head { display:block; }
+    .my-prompts-head .btn { width:100%; margin-top:10px; }
+    .prompt-step { padding:14px; }
+    .prompt-step-head { display:block; }
+    .prompt-step-head > .btn { width:100%; margin-top:12px; }
+    .prompt-step-head .custom-actions { margin-top:12px; }
+    .prompt-step-head .custom-actions .btn { width:auto; margin-top:0; }
+    .stock-prompt-box { min-height:260px; font-size:11.5px; padding:11px; }
+  }
+</style>
+
+<div class="pw">
+  <h1>Morning prompt</h1>
+  <div class="readbox" id="readBox">
+    <b>Briefing history — tick days you've already read.</b><br>
+    The prompt below auto-narrows to what is NEW since your last tick, so Saturday + Sunday don't re-brief Friday.
+    Untick to re-brief a day. If you write &quot;brief me on &lt;date&gt;&quot; in ChatGPT, that overrides this.
+    <div class="read-days" id="readDays"><span style="color:var(--text-3);">loading…</span></div>
+    <div class="note" id="readMsg" style="margin:6px 0 0;"></div>
+  </div>
+
+
+
+  <section class="briefing-disclosure" id="morningBriefSection"
+           data-expanded="{{ 'true' if morning_brief_expanded else 'false' }}">
+    <div class="briefing-disclosure-head">
+      <button class="disclosure-toggle" id="morningBriefToggle" type="button"
+              aria-label="{{ 'Collapse' if morning_brief_expanded else 'Expand' }} morning briefing"
+              aria-expanded="{{ 'true' if morning_brief_expanded else 'false' }}"><span aria-hidden="true">{{ '▾' if morning_brief_expanded else '›' }}</span></button>
+      <h2 id="morningBriefTitle" tabindex="0" title="Double-click to fold or unfold">Morning briefing</h2>
+    </div>
+    <div id="morningBriefBody" data-brief-body {% if not morning_brief_expanded %}hidden{% endif %}>
+  <div class="why">The brief uses symbols from your latest CSV, wishlist and research watchlist.
+    Account balances and position sizes stay out of the generated prompt.
+    Review the text before pasting it into an external service.</div>
+
+  <div class="barrow">
+    <button class="btn ghost util" id="copyPasteMode" type="button">Paste-the-news version</button>
+    <span class="note">Computer: copy the full brief in one message. Phone: use the two-part version below.</span>
+  </div>
+
+  <section class="desktop-brief" aria-label="Full morning briefing prompt">
+    <article class="prompt-step">
+      <div class="prompt-step-head">
+        <div class="prompt-step-title"><span class="step-number">FULL</span><div>
+          <h3>Morning briefing — full prompt</h3>
+          <p><span id="pcharsFull"></span> characters. One copy for your computer.</p>
+        </div></div>
+        <button class="btn btn-primary" id="askGptFull" type="button">Copy full brief &amp; open ChatGPT ↗</button>
+      </div>
+      <textarea id="promptBoxFull" class="stock-prompt-box copyable-prompt prompt-scrollbox morning-prompt-box" spellcheck="false" readonly>{{ prompt_search_full }}</textarea>
+      <div class="note" id="copyMsgFull" aria-live="polite"></div>
+    </article>
+  </section>
+
+  <div class="mobile-brief">
+    <article class="prompt-step">
+      <div class="prompt-step-head">
+        <div class="prompt-step-title"><span class="step-number">1/2</span><div>
+          <h3>Morning briefing — Part 1</h3>
+          <p><span id="pchars1"></span> characters. Copy this first and wait for ChatGPT to ask for Part 2.</p>
+        </div></div>
+        <div class="custom-actions">
+          <button class="btn btn-primary" id="askGpt" type="button">Copy Part 1 &amp; open ChatGPT ↗</button>
+          <button class="btn ghost" id="askGem" type="button">Copy Part 1 &amp; open Gemini ↗</button>
+        </div>
+      </div>
+      <textarea id="promptBox1" class="stock-prompt-box copyable-prompt prompt-scrollbox morning-prompt-box" spellcheck="false" readonly>{{ prompt_search_1 }}</textarea>
+      <div class="note" id="copyMsg1" aria-live="polite"></div>
+    </article>
+
+    <article class="prompt-step">
+      <div class="prompt-step-head">
+        <div class="prompt-step-title"><span class="step-number">2/2</span><div>
+          <h3>Morning briefing — Part 2</h3>
+          <p><span id="pchars2"></span> characters. Copy this after Part 1 is in the same chat.</p>
+        </div></div>
+        <button class="btn btn-primary" id="copyPart2" type="button">Copy Part 2 &amp; return to the same chat ↗</button>
+      </div>
+      <textarea id="promptBox2" class="stock-prompt-box copyable-prompt prompt-scrollbox morning-prompt-box" spellcheck="false" readonly>{{ prompt_search_2 }}</textarea>
+      <div class="note" id="copyMsg2" aria-live="polite"></div>
+    </article>
+    <div class="note"><b>Use one service for the whole brief.</b> The paste-the-news toggle switches both parts together.</div>
+  </div>
+    </div>
+    <div class="note" id="briefPreferenceMsg" aria-live="polite"></div>
+  </section>
+
+  <section class="my-prompts" aria-labelledby="myPromptsTitle">
+    <div class="my-prompts-head">
+      <h2 id="myPromptsTitle">My prompts</h2>
+      {% if not custom_prompts_read_only %}
+      <button class="btn btn-primary" id="newPromptBtn" type="button">+ New prompt</button>
+      {% endif %}
+    </div>
+    <p>Your prompts are synced across your devices. Name, edit, delete, copy, or move them with the controls on each prompt. New prompts start at the top.</p>
+    <div class="note" id="promptOrderMsg" aria-live="polite"></div>
+
+    {% if custom_prompts_read_only %}
+      <div class="prompt-error"><b>Read-only right now.</b> {{ custom_prompts_warning }}
+        Check the local prompt file before editing.</div>
+    {% endif %}
+
+    {% if not custom_prompts_read_only %}
+    <div class="prompt-step custom-editor" id="newPromptCard" hidden>
+      <div class="prompt-step-head">
+        <div class="prompt-step-title">
+          <span class="step-number">+</span>
+          <div><h3>New prompt</h3><p>Give it a name, then paste whatever you want ChatGPT to use.</p></div>
+        </div>
+      </div>
+      <input class="prompt-name-input" id="newPromptName" maxlength="200"
+             placeholder="Name (e.g. Earnings call analysis)" aria-label="New prompt name">
+      <textarea class="stock-prompt-box prompt-scrollbox" id="newPromptBody" spellcheck="false"
+                placeholder="Prompt text"></textarea>
+      <div class="editbar">
+        <button class="btn btn-primary" id="createPromptBtn" type="button">Save prompt</button>
+        <button class="btn ghost" id="cancelNewPrompt" type="button">Cancel</button>
+        <span class="editnote" id="newPromptMsg" aria-live="polite"></span>
+      </div>
+    </div>
+    {% endif %}
+
+    {% for p in custom_prompts %}
+    <article class="prompt-step custom-prompt" data-id="{{ p.id }}">
+      <div class="prompt-step-head">
+        <div class="prompt-step-title">
+          <span class="step-number">✦</span>
+          <div class="custom-title-wrap">
+            <h3 data-role="title">{{ p.name }}</h3>
+            <input class="prompt-name-input" data-role="name" maxlength="200"
+                   value="{{ p.name }}" aria-label="Prompt name" hidden>
+          </div>
+        </div>
+        <div class="custom-actions">
+          {% if not custom_prompts_read_only %}
+          <button class="btn ghost" data-cact="edit" type="button">Edit</button>
+          <button class="btn ghost" data-cact="delete" type="button" title="Delete prompt"
+                  aria-label="Delete {{ p.name }}">Delete</button>
+          {% endif %}
+          <button class="btn btn-primary" type="button"
+                  data-copy-target="customPrompt{{ p.id }}"
+                  data-copy-message="customMsg{{ p.id }}">Copy &amp; open ChatGPT</button>
+          {% if not custom_prompts_read_only %}
+          <button class="btn ghost prompt-move" type="button" data-move="up" title="Move prompt up"
+                  aria-label="Move {{ p.name }} up" {% if loop.first %}disabled{% endif %}>↑</button>
+          <button class="btn ghost prompt-move" type="button" data-move="down" title="Move prompt down"
+                  aria-label="Move {{ p.name }} down" {% if loop.last %}disabled{% endif %}>↓</button>
+          {% endif %}
+        </div>
+      </div>
+      <textarea id="customPrompt{{ p.id }}" class="stock-prompt-box copyable-prompt prompt-scrollbox"
+                spellcheck="false" readonly hidden>{{ p.body }}</textarea>
+      <div class="note" id="customMsg{{ p.id }}" aria-live="polite"></div>
+      {% if not custom_prompts_read_only %}
+      <div class="editbar" data-custom-id="{{ p.id }}">
+        <button class="btn ghost" data-cact="save" type="button" hidden>Save</button>
+        <button class="btn ghost" data-cact="cancel" type="button" hidden>Cancel</button>
+        <span class="editnote" data-role="note"></span>
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+
+    {% if not custom_prompts %}
+      <div class="note" style="margin-top:14px;">No custom prompts yet.</div>
+    {% endif %}
+  </section>
+
+</div>
+
+<script>
+let P_SEARCH_FULL = {{ prompt_search_full|tojson }};
+let P_PASTE_FULL  = {{ prompt_paste_full|tojson }};
+let P_SEARCH = [{{ prompt_search_1|tojson }}, {{ prompt_search_2|tojson }}];
+let P_PASTE  = [{{ prompt_paste_1|tojson }}, {{ prompt_paste_2|tojson }}];
+let mode = 'search';
+function paintBriefParts(){
+  const full = mode === 'search' ? P_SEARCH_FULL : P_PASTE_FULL;
+  const parts = mode === 'search' ? P_SEARCH : P_PASTE;
+  document.getElementById('promptBoxFull').value = full;
+  document.getElementById('pcharsFull').textContent = full.length.toLocaleString();
+  document.getElementById('promptBox1').value = parts[0];
+  document.getElementById('promptBox2').value = parts[1];
+  document.getElementById('pchars1').textContent = parts[0].length.toLocaleString();
+  document.getElementById('pchars2').textContent = parts[1].length.toLocaleString();
+}
+paintBriefParts();
+document.getElementById('copyPasteMode').addEventListener('click', e => {
+  mode = mode === 'search' ? 'paste' : 'search';
+  paintBriefParts();
+  e.target.textContent = mode === 'search' ? 'Paste-the-news version' : 'Back to auto-search';
+});
+
+const morningBriefSection = document.getElementById('morningBriefSection');
+const morningBriefBody = document.getElementById('morningBriefBody');
+const morningBriefToggle = document.getElementById('morningBriefToggle');
+function paintMorningBrief(expanded){
+  morningBriefSection.dataset.expanded=String(expanded);
+  morningBriefBody.hidden=!expanded;
+  morningBriefToggle.setAttribute('aria-expanded',String(expanded));
+  morningBriefToggle.setAttribute('aria-label',`${expanded?'Collapse':'Expand'} morning briefing`);
+  morningBriefToggle.querySelector('span').textContent=expanded?'▾':'›';
+}
+async function toggleMorningBrief(){
+  const previous=morningBriefSection.dataset.expanded==='true';
+  const expanded=!previous;
+  paintMorningBrief(expanded);
+  const message=document.getElementById('briefPreferenceMsg');
+  message.textContent='Saving view…';
+  try{
+    const response=await fetch('/api/dashboard-preferences',{method:'PATCH',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({morning_brief_expanded:expanded})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.ok)throw new Error(result.error||'Could not save this view setting.');
+    message.textContent='';
+  }catch(error){
+    paintMorningBrief(previous);
+    message.textContent=error.message;
+  }
+}
+morningBriefToggle.addEventListener('click',toggleMorningBrief);
+document.getElementById('morningBriefTitle').addEventListener('dblclick',toggleMorningBrief);
+
+
+
+let READ_SIG = null;
+let READ_BUSY = false;   // one history round-trip at a time
+async function refreshPromptText(){
+
+  const bundles = await Promise.all(['search','paste'].map(mode =>
+    fetch(`/api/prompt?mode=${mode}&bundle=1`, {cache:'no-store'}).then(r => r.json())));
+  P_SEARCH_FULL = bundles[0].full; P_SEARCH = bundles[0].parts;
+  P_PASTE_FULL = bundles[1].full; P_PASTE = bundles[1].parts;
+  paintBriefParts();
+}
+async function loadReadDays(){
+  const box = document.getElementById('readDays');
+  if (!box || READ_BUSY) return;
+  READ_BUSY = true;
+  try {
+    const r = await fetch('/api/prompt/history', {cache:'no-store'});
+    const j = await r.json();
+    if (!j.ok) { box.innerHTML = '<span>history unavailable</span>'; return; }
+    const sig = j.days.map(d => d.read ? '1' : '0').join('');
+    const changed = READ_SIG !== null && READ_SIG !== sig;
+    READ_SIG = sig;
+    box.innerHTML = '';
+    j.days.forEach(d => {
+      const lab = document.createElement('label');
+      lab.className = 'read-day' + (d.is_today ? ' today' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!d.read; cb.dataset.date = d.date;
+      cb.addEventListener('change', () => toggleReadDay(d.date, cb.checked, cb));
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(' ' + d.label + (d.is_today ? ' (today)' : '')));
+      box.appendChild(lab);
+    });
+    if (changed) await refreshPromptText();
+  } catch(e){ box.innerHTML = '<span>history unavailable</span>'; }
+  finally { READ_BUSY = false; }
+}
+async function toggleReadDay(date, read, cb){
+  const msg = document.getElementById('readMsg');
+  READ_BUSY = true;
+  try {
+    const r = await fetch('/api/prompt/history', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({date, read})});
+    const j = await r.json();
+    if (!j.ok) throw new Error('save failed');
+    READ_SIG = (j.days || []).map(d => d.read ? '1' : '0').join('');
+    await refreshPromptText();
+    if (msg) msg.innerHTML = `<span style="color:var(--buy-now-ink)">saved ✓ — prompt now covers unread days only</span>`;
+  } catch(e){
+    if (cb) cb.checked = !read;
+    if (msg) msg.innerHTML = '<span>save failed — try again</span>';
+  }
+  finally { READ_BUSY = false; }
+  setTimeout(() => { if (msg) msg.innerHTML=''; }, 4000);
+}
+loadReadDays();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadReadDays(); });
+window.addEventListener('focus', loadReadDays);
+
+
+
+
+
+
+
+
+function flash(text, good, targetId = 'copyMsg'){
+  const msg = document.getElementById(targetId);
+  if (!msg) return;
+  const c = good ? 'var(--buy-now-ink)' : 'var(--buy-half-ink)';
+  msg.innerHTML = `<span style="color:${c}">${text}</span>`;
+  flash._timers = flash._timers || {};
+  clearTimeout(flash._timers[targetId]);
+  flash._timers[targetId] = setTimeout(() => { msg.innerHTML = ''; }, 6000);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+function doCopy(boxId = 'promptBox1'){
+  const source = document.getElementById(boxId);
+  if (!source) return Promise.resolve(false);
+  const wasRO = source.hasAttribute('readonly');
+  const wasHidden = source.hidden;
+  let box = source;
+  let temporary = null;
+  const leaveSelectedForManualCopy = () => {
+    if (!wasHidden) return;
+    source.hidden = false;
+    source.focus();
+    source.select();
+    source.setSelectionRange(0, source.value.length);
+  };
+  if (wasHidden) {
+    temporary = document.createElement('textarea');
+    temporary.value = source.value;
+    temporary.setAttribute('aria-hidden', 'true');
+    temporary.style.cssText = 'position:fixed;top:0;left:-10000px;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(temporary);
+    box = temporary;
+  }
+
+  box.removeAttribute('readonly');
+  box.focus();
+  box.select();
+  box.setSelectionRange(0, box.value.length);     // iOS ignores select() alone
+
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch(e){ copied = false; }
+
+  if (copied && document.hasFocus()){
+    if (wasRO && !temporary) box.setAttribute('readonly', '');
+    window.getSelection().removeAllRanges();
+    temporary?.remove();
+    return Promise.resolve(true);
+  }
+  if (navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(source.value)
+      .then(() => { if (wasRO && !temporary) box.setAttribute('readonly', ''); temporary?.remove(); return true; })
+      .catch(() => { temporary?.remove(); leaveSelectedForManualCopy(); return false; });
+  }
+  temporary?.remove();
+  leaveSelectedForManualCopy();
+  return Promise.resolve(false);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const ANDROID = /Android/i.test(navigator.userAgent);
+let MORNING_BRIEF_WINDOW = null;
+let MORNING_BRIEF_AI = 'ChatGPT';
+const TARGETS = {
+
+
+
+
+
+
+
+
+
+  ChatGPT: { web: 'https://chatgpt.com/',
+             app: 'intent://open/#Intent;scheme=chatgpt;'
+                + 'package=com.openai.chatgpt;end',
+             app2: 'intent://chatgpt.com/#Intent;scheme=https;'
+                 + 'package=com.openai.chatgpt;'
+                 + 'S.browser_fallback_url=https%3A%2F%2Fchatgpt.com%2F;end' },
+  Gemini:  { web: 'https://gemini.google.com/app', app: null }   // works — left alone
+};
+
+function askAI(name, boxId = 'promptBox1', messageId = 'copyMsg1', sameMorningChat = false){
+  const t = TARGETS[name];
+  if (sameMorningChat) MORNING_BRIEF_AI = name;
+  const p = doCopy(boxId);                      // starts inside the gesture
+  if (ANDROID && t.app){
+
+
+    window.location.href = t.app;
+    if (t.app2) setTimeout(() => {              // Attempt 2: the https intent
+      if (document.visibilityState === 'visible') window.location.href = t.app2;
+    }, 900);
+    setTimeout(() => {                          // Still here? Say so, don't guess.
+      if (document.visibilityState === 'visible')
+        flash(`${name}'s app did not open. Android is sending its links to Chrome — `
+            + `fix it once in Settings → Apps → ${name} → Open by default → `
+            + `"Open supported links". Or use the site: `
+            + `<a href="${t.web}" target="_blank" style="text-decoration:underline">`
+            + `${t.web}</a>`, false, messageId);
+    }, 2600);
+  } else if (sameMorningChat) {
+    if (MORNING_BRIEF_WINDOW && !MORNING_BRIEF_WINDOW.closed){
+      MORNING_BRIEF_WINDOW.focus();
+    } else {
+      MORNING_BRIEF_WINDOW = window.open(t.web, 'zstocksMorningBrief');
+      if (MORNING_BRIEF_WINDOW) MORNING_BRIEF_WINDOW.opener = null;
+    }
+  } else {
+    window.open(t.web, '_blank', 'noopener');   // other prompts open a fresh ChatGPT tab
+  }
+  const how = ANDROID ? 'long-press → Paste, then send'
+                      : 'paste it, then send';
+  p.then(ok => flash(
+    ok ? `copied ✓ — ${name} is opening, ${how}`
+       : `${name} is opening, but the copy did NOT go through — come back here, the `
+         + `prompt is already selected: ` + (ANDROID ? 'long-press → Copy' : 'press Ctrl/⌘+C'), ok,
+    messageId));
+}
+
+document.getElementById('askGptFull').addEventListener('click', () => askAI('ChatGPT', 'promptBoxFull', 'copyMsgFull'));
+document.getElementById('askGpt').addEventListener('click', () => askAI('ChatGPT', 'promptBox1', 'copyMsg1', true));
+document.getElementById('askGem').addEventListener('click', () => askAI('Gemini', 'promptBox1', 'copyMsg1', true));
+document.getElementById('copyPart2').addEventListener('click', () => askAI(MORNING_BRIEF_AI, 'promptBox2', 'copyMsg2', true));
+
+document.querySelectorAll('[data-copy-target]').forEach(button => {
+  button.addEventListener('click', () => askAI(
+    'ChatGPT', button.dataset.copyTarget, button.dataset.copyMessage));
+});
+
+
+document.addEventListener('pointerdown', event => {
+  const active = event.target.closest('textarea.prompt-scrollbox');
+  document.querySelectorAll('textarea.prompt-scrollbox.prompt-scroll-active')
+    .forEach(box => box.classList.remove('prompt-scroll-active'));
+  if (active) active.classList.add('prompt-scroll-active');
+}, true);
+document.addEventListener('wheel', event => {
+  const box = event.target.closest('textarea.prompt-scrollbox');
+  if (!box || box.classList.contains('prompt-scroll-active')) return;
+  event.preventDefault();
+  window.scrollBy(0, event.deltaY);
+}, {capture:true, passive:false});
+{% if not custom_prompts_read_only %}
+
+
+
+function promptMsg(el, text, good){
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = good ? 'var(--buy-now-ink)' : 'var(--buy-half-ink)';
+}
+async function promptRequest(url, method, payload){
+  const r = await fetch(url, {
+    method, headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload || {})
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || 'request failed — try again');
+  return j;
+}
+
+const newCard = document.getElementById('newPromptCard');
+const newBtn = document.getElementById('newPromptBtn');
+if (newBtn && newCard){
+  newBtn.addEventListener('click', () => {
+    newCard.hidden = false;
+    newBtn.hidden = true;
+    document.getElementById('newPromptName').focus();
+  });
+}
+const cancelNew = document.getElementById('cancelNewPrompt');
+if (cancelNew){
+  cancelNew.addEventListener('click', () => {
+    newCard.hidden = true;
+    if (newBtn) newBtn.hidden = false;
+    document.getElementById('newPromptName').value = '';
+    document.getElementById('newPromptBody').value = '';
+    promptMsg(document.getElementById('newPromptMsg'), '', true);
+  });
+}
+const createBtn = document.getElementById('createPromptBtn');
+if (createBtn){
+  createBtn.addEventListener('click', async () => {
+    const msg = document.getElementById('newPromptMsg');
+    createBtn.disabled = true;
+    promptMsg(msg, 'saving…', true);
+    try {
+      await promptRequest('/api/custom-prompts', 'POST', {
+        name: document.getElementById('newPromptName').value,
+        body: document.getElementById('newPromptBody').value,
+      });
+      window.location.reload();
+    } catch (e){
+      promptMsg(msg, e.message, false);
+      createBtn.disabled = false;
+    }
+  });
+}
+
+document.querySelectorAll('.custom-prompt').forEach(card => {
+  card.querySelectorAll('[data-move]').forEach(button => button.addEventListener('click', async () => {
+    const cards = [...document.querySelectorAll('.custom-prompt')];
+    const ids = cards.map(item => item.dataset.id);
+    const index = ids.indexOf(card.dataset.id);
+    const next = index + (button.dataset.move === 'up' ? -1 : 1);
+    if (index < 0 || next < 0 || next >= ids.length) return;
+    [ids[index], ids[next]] = [ids[next], ids[index]];
+    button.disabled = true;
+    try {
+      await promptRequest('/api/custom-prompts/order', 'PUT', {ids});
+      window.location.reload();
+    } catch (e){
+      button.disabled = false;
+      promptMsg(document.getElementById('promptOrderMsg'), e.message, false);
+    }
+  }));
+  const bar = card.querySelector('.editbar');
+  if (!bar) return;
+  const id = card.dataset.id;
+  const box = card.querySelector('.stock-prompt-box');
+  const title = card.querySelector('[data-role=title]');
+  const nameInput = card.querySelector('[data-role=name]');
+  const note = bar.querySelector('[data-role=note]');
+  const editBtn = card.querySelector('[data-cact=edit]');
+  const deleteBtn = card.querySelector('[data-cact=delete]');
+  const saveBtn = bar.querySelector('[data-cact=save]');
+  const cancelBtn = bar.querySelector('[data-cact=cancel]');
+  const originalBody = box.value;
+  const originalName = nameInput.value;
+
+  function editing(on){
+    title.hidden = on;
+    nameInput.hidden = !on;
+    box.hidden = !on;
+    if (on) box.removeAttribute('readonly');
+    else box.setAttribute('readonly', '');
+    editBtn.hidden = on;
+    deleteBtn.hidden = on;
+    saveBtn.hidden = !on;
+    cancelBtn.hidden = !on;
+  }
+  editBtn.addEventListener('click', () => {
+    editing(true);
+    promptMsg(note, '', true);
+    nameInput.focus();
+  });
+  card.addEventListener('dblclick', event => {
+    if (event.target.closest('button, input, textarea, select, a')) return;
+    if (box.hidden) editBtn.click();
+  });
+  cancelBtn.addEventListener('click', () => {
+    box.value = originalBody;
+    nameInput.value = originalName;
+    editing(false);
+    promptMsg(note, '', true);
+  });
+  saveBtn.addEventListener('click', async () => {
+    saveBtn.disabled = true;
+    promptMsg(note, 'saving…', true);
+    try {
+      await promptRequest(`/api/custom-prompts/${encodeURIComponent(id)}`, 'PUT', {
+        name: nameInput.value, body: box.value,
+      });
+      window.location.reload();
+    } catch (e){
+      promptMsg(note, e.message, false);
+      saveBtn.disabled = false;
+    }
+  });
+  deleteBtn.addEventListener('click', async () => {
+    if (!confirm(`Delete "${originalName || 'this prompt'}"? This cannot be undone.`)) return;
+    deleteBtn.disabled = true;
+    promptMsg(note, 'deleting…', true);
+    try {
+      await promptRequest(`/api/custom-prompts/${encodeURIComponent(id)}`, 'DELETE', {});
+      window.location.reload();
+    } catch (e){
+      promptMsg(note, e.message, false);
+      deleteBtn.disabled = false;
+    }
+  });
+});
+{% endif %}
+
+</script>
+{% endblock %}

@@ -1,0 +1,463 @@
+{% extends "base.html" %}
+{% block title %}Macro notes{% endblock %}
+
+{% block content %}
+{% macro note_toolbar() %}
+<div class="note-format-toolbar" role="toolbar" aria-label="Note formatting">
+  <button class="note-format-btn" type="button" data-note-format="bold" aria-label="Bold" title="Bold"><strong>B</strong></button>
+  <button class="note-format-btn" type="button" data-note-format="underline" aria-label="Underline" title="Underline"><u>U</u></button>
+  <button class="note-format-btn" type="button" data-note-format="highlight" aria-label="Highlight" title="Highlight">Highlight</button>
+  <button class="note-format-btn" type="button" data-note-format="bullet" aria-label="Bulleted list" title="Bulleted list">• List</button>
+  <button class="note-format-btn" type="button" data-note-format="number" aria-label="Numbered list" title="Numbered list">1. List</button>
+  <button class="note-format-btn" type="button" data-note-format="check" aria-label="Checklist" title="Checklist">□ Check</button>
+  <button class="note-format-btn" type="button" data-note-format="table" aria-label="Insert table" title="Insert table">▦ Table</button>
+  {% for color in ['red', 'orange', 'green', 'blue', 'purple'] %}
+  <button class="note-format-btn" type="button" data-note-format="color" data-color="{{ color }}"
+          aria-label="{{ color|capitalize }} text" title="{{ color|capitalize }} text">
+    <span class="note-format-swatch note-swatch-{{ color }}" aria-hidden="true"></span>
+  </button>
+  {% endfor %}
+</div>
+{% endmacro %}
+<link rel="stylesheet" href="{{ url_for('static', filename='note_format.css', v='note-hierarchy-20261213') }}">
+<style>
+  .mn { width:100%; max-width:980px; margin:0 auto; }
+  .mn-head { display:flex; justify-content:space-between; align-items:flex-start;
+             gap:18px; margin-bottom:8px; }
+  .mn-head h1 { margin:0 0 6px; }
+  .mn-head p { margin:0; max-width:72ch; color:var(--text-2); line-height:1.6; font-size:13px; }
+  .mn-card { background:var(--bg-1); border:1px solid var(--border);
+             border-left:3px solid var(--accent-border); border-radius:var(--r-lg);
+             padding:16px 18px; margin-top:14px; }
+  .mn-card-head { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+                  gap:14px; }
+  .mn-title { display:flex; align-items:center; gap:10px; min-width:0; }
+  .mn-title-copy { min-width:0; }
+  .mn-card h3 { margin:0; font-size:16px; color:var(--text-1); }
+  .mn-toggle { flex:0 0 34px; width:34px; height:34px; border:1px solid var(--border);
+               border-radius:var(--r-md); background:var(--bg-2); color:var(--text-2);
+               font-size:20px; line-height:1; cursor:pointer; display:grid; place-items:center; }
+  .mn-toggle:hover { border-color:var(--accent-border); color:var(--text-1); }
+  .mn-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .mn-card[data-expanded="false"] .mn-meta { display:none; }
+  .mn-toggle-msg { display:block; margin-top:4px; color:var(--avoid-ink); font-size:12px; }
+  .mn-meta { color:var(--text-3); font-size:11px; font-family:var(--font-mono); }
+  .mn-body { margin-top:10px; font-size:14px; line-height:1.65; }
+  .mn-body p { margin:0 0 8px; }
+  .mn-body p:last-child { margin-bottom:0; }
+  .mn-body ul, .mn-body ol { margin:6px 0; padding-left:22px; }
+  .mn-body .thesis-checklist { list-style:none; padding-left:0 !important; }
+  .note-check { display:inline-block; width:15px; height:15px; border:1.5px solid var(--border-strong);
+                border-radius:3px; margin-right:9px; vertical-align:-2px; background:var(--bg-1); }
+  .note-check.checked { background:var(--accent); border-color:var(--accent);
+                        box-shadow:inset 0 0 0 3px var(--bg-1); }
+  .mn-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .mn-actions .btn { min-height:34px; }
+  .mn-editor { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
+  .mn-input, .mn-textarea { width:100%; background:var(--bg-2);
+                            border:1px solid var(--border-strong); border-radius:var(--r-md);
+                            color:var(--text-1); padding:11px 13px; font-family:inherit; }
+  .mn-input { font-size:15px; font-weight:700; margin-bottom:10px; }
+  .mn-rich-editor { min-height:220px; font-size:14px; line-height:1.6; overflow:auto; white-space:pre-wrap; }
+  .mn-rich-editor:focus { outline:none; border-color:var(--accent); }
+  .mn-rich-editor:empty::before { content:attr(data-placeholder); color:var(--text-3); pointer-events:none; }
+  .mn-rich-editor [data-note-checkbox] { user-select:none; }
+  .mn-rich-source { display:none; }
+  .mn-buttons { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .mn-msg { flex:1; min-width:160px; font-size:12.5px; color:var(--text-3); }
+  .mn-draft { display:none; flex:1 1 100%; align-items:center; gap:7px; font-size:12px;
+              color:var(--text-2); line-height:1.4; }
+  .mn-draft.on { display:flex; }
+  .mn-draft.on::before { content:''; flex:0 0 auto; width:7px; height:7px; border-radius:50%;
+                         background:var(--accent); }
+  .mn-empty { margin-top:20px; padding:34px 22px; text-align:center; color:var(--text-3);
+              background:var(--bg-1); border:1px dashed var(--border-strong);
+              border-radius:var(--r-lg); }
+  .mn-error { margin-top:14px; padding:13px 15px; border:1px solid var(--buy-half);
+              border-radius:var(--r-md); color:var(--buy-half-ink); background:var(--bg-1);
+              font-size:13px; line-height:1.55; }
+  @media (max-width: 700px) {
+    .mn-head { display:block; }
+    .mn-head .btn { width:100%; margin-top:12px; }
+    .mn-card { padding:14px; }
+    .mn-card-head { gap:8px; }
+    .mn-actions { flex-wrap:nowrap; }
+    .mn-actions .btn { padding:7px 9px; }
+  }
+</style>
+
+<div class="mn">
+  <div class="mn-head">
+    <div>
+
+      <h1>Macro notes</h1>
+      <p>Market-wide things you want to remember — oil, rates, policy, currencies, anything
+        that could affect every name rather than one company. Each note is a heading plus
+        whatever detail you want to keep.</p>
+
+    </div>
+    {% if not read_only %}
+    <button class="btn btn-primary" id="newNoteBtn" type="button">+ New note</button>
+    {% endif %}
+  </div>
+
+  {% if read_only %}
+    <div class="mn-error"><b>Read-only right now.</b> {{ warning }}
+      Check the local notes file before editing.</div>
+  {% endif %}
+
+  {% if not read_only %}
+  <article class="mn-card" id="newNoteCard" hidden>
+    <h3>New macro note</h3>
+    <input class="mn-input" id="newNoteHeading" maxlength="200"
+           placeholder="Heading — e.g. Oil supply tightening" aria-label="Note heading">
+    {{ note_toolbar() }}
+    <div class="mn-textarea mn-rich-editor" contenteditable="true" role="textbox" aria-multiline="true"
+         data-rich-editor="newNoteContent" data-placeholder="What happened, why it matters, what to watch."
+         aria-label="Note content"></div>
+    <textarea class="mn-rich-source" id="newNoteContent" aria-hidden="true" tabindex="-1"></textarea>
+    <div class="mn-buttons">
+      <button class="btn btn-primary" id="createNoteBtn" type="button">Save note</button>
+      <button class="btn ghost" id="cancelNewNote" type="button">Cancel</button>
+      <span class="mn-msg" id="newNoteMsg" aria-live="polite"></span>
+      <span class="mn-draft" id="newNoteDraft" aria-live="polite"></span>
+    </div>
+  </article>
+  {% endif %}
+
+  {% for note in notes %}
+  <article class="mn-card" data-id="{{ note.id }}" data-expanded="{{ 'true' if note.expanded else 'false' }}">
+    <div data-role="view">
+      <div class="mn-card-head">
+        <div class="mn-title">
+          <button class="mn-toggle" data-act="toggle" type="button"
+                  aria-label="Show note details" aria-expanded="{{ 'true' if note.expanded else 'false' }}"><span data-role="chevron">{{ '▾' if note.expanded else '›' }}</span></button>
+          <div class="mn-title-copy">
+          <h3>{{ note.heading }}</h3>
+          <div class="mn-meta">{{ note.updated_at[:10] }}</div>
+          <span class="mn-toggle-msg" data-role="toggle-msg" aria-live="polite"></span>
+          </div>
+        </div>
+        {% if not read_only %}
+        <div class="mn-actions">
+          <button class="btn ghost" data-act="edit" type="button">Edit</button>
+          <button class="btn ghost" data-act="delete" type="button">Delete</button>
+        </div>
+        {% endif %}
+      </div>
+      <div class="mn-body thesis-readable" data-role="body" {% if not note.expanded %}hidden{% endif %}>{{ note.content|thesis_notes }}</div>
+    </div>
+    {% if not read_only %}
+    <div class="mn-editor" data-role="editor" hidden>
+      <input class="mn-input" data-role="heading" maxlength="200"
+             value="{{ note.heading }}" aria-label="Note heading">
+      {{ note_toolbar() }}
+      <div class="mn-textarea mn-rich-editor" contenteditable="true" role="textbox" aria-multiline="true"
+           data-rich-editor="content" aria-label="Note content"></div>
+      <textarea class="mn-rich-source" data-role="content" aria-hidden="true" tabindex="-1">{{ note.content }}</textarea>
+      <div class="mn-buttons">
+        <button class="btn btn-primary" data-act="save" type="button">Save</button>
+        <button class="btn ghost" data-act="cancel" type="button">Cancel</button>
+        <span class="mn-msg" data-role="msg" aria-live="polite"></span>
+        <span class="mn-draft" data-role="draft" aria-live="polite"></span>
+      </div>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+
+  {% if not notes %}
+  <div class="mn-empty" id="emptyNotes">No macro notes yet. Add the first one above.</div>
+  {% endif %}
+</div>
+
+<script>
+const mnCanWrite = {{ 'false' if read_only else 'true' }};
+document.querySelectorAll('.mn-card[data-id]').forEach(card => {
+  const toggle = card.querySelector('[data-act="toggle"]');
+  const body = card.querySelector('[data-role="body"]');
+  const chevron = toggle.querySelector('[data-role="chevron"]');
+  toggle.addEventListener('click', async () => {
+    const previous = toggle.getAttribute('aria-expanded') === 'true';
+    const expanded = !previous;
+    const paint = value => {
+      card.dataset.expanded = String(value);
+      toggle.setAttribute('aria-expanded', String(value));
+      toggle.setAttribute('aria-label', `${value ? 'Hide' : 'Show'} note details`);
+      chevron.textContent = value ? '▾' : '›';
+      body.hidden = !value;
+    };
+    paint(expanded);
+    if (!mnCanWrite) return;
+    toggle.disabled = true;
+    try {
+      const response = await fetch(`/api/{{kind}}/${encodeURIComponent(card.dataset.id)}`, {
+        method:'PATCH', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({expanded})
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Could not save note view.');
+    } catch (error) {
+      paint(previous);
+      const msg = card.querySelector('[data-role="toggle-msg"]');
+      if (msg) { msg.textContent = error.message; setTimeout(() => { msg.textContent = ''; }, 4000); }
+    } finally { toggle.disabled = false; }
+  });
+});
+</script>
+
+{% if not read_only %}
+<script src="{{ url_for('static', filename='note_format.js', v='note-editor-20261126b') }}"></script>
+<script src="{{ url_for('static', filename='note_drafts.js', v='note-drafts-20261105a') }}"></script>
+<script>
+function mnMsg(el, text, good){
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = good ? 'var(--buy-now-ink)' : 'var(--buy-half-ink)';
+}
+async function mnRequest(url, method, payload){
+  const r = await fetch(url, {
+    method, headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload || {})
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || 'request failed — try again');
+  return j;
+}
+
+const DRAFT_PREFIX = 'macro:';
+const DRAFT_NEW = DRAFT_PREFIX + 'new';
+
+const newCard = document.getElementById('newNoteCard');
+const newBtn = document.getElementById('newNoteBtn');
+const newHeading = document.getElementById('newNoteHeading');
+const newContent = document.getElementById('newNoteContent');
+const newRichContent = document.querySelector('[data-rich-editor="newNoteContent"]');
+const newDraftEl = document.getElementById('newNoteDraft');
+if (newRichContent) NoteFormat.initEditor(newRichContent, '');
+
+function mnDraftStatus(el, meta, restored){
+  if (!el) return;
+  el.style.color = '';
+  if (!meta){
+    el.textContent = '';
+    el.classList.remove('on');
+    return;
+  }
+  const when = NoteDrafts.ageText(meta);
+  el.textContent = restored
+    ? `Draft restored from ${when} — not saved yet`
+    : `Draft saved on this browser ${when} — not sent yet`;
+  el.classList.add('on');
+}
+function mnDraftError(el){
+  if (!el) return;
+  el.textContent = 'Could not save the draft on this browser — browser storage may be full.';
+  el.classList.add('on');
+  el.style.color = 'var(--buy-half-ink)';
+}
+function readDraftValue(key){
+  const record = NoteDrafts.read(key);
+  if (!record || !record.value || typeof record.value !== 'object') return null;
+  const heading = typeof record.value.heading === 'string' ? record.value.heading : '';
+  const content = typeof record.value.content === 'string' ? record.value.content : '';
+  if (!heading.trim() && !content.trim()){
+    NoteDrafts.clear(key);
+    return null;
+  }
+  return {heading, content};
+}
+function openNewCard(){
+  if (!newCard) return;
+  newCard.hidden = false;
+  if (newBtn) newBtn.hidden = true;
+}
+function applyNewDraft(){
+  const value = readDraftValue(DRAFT_NEW);
+  if (!value || !newCard || !newHeading || !newRichContent) return false;
+  openNewCard();
+  newHeading.value = value.heading;
+  NoteFormat.setValue(newRichContent, value.content);
+  mnDraftStatus(newDraftEl, NoteDrafts.meta(DRAFT_NEW), true);
+  return true;
+}
+
+const newTracker = NoteDrafts.track(DRAFT_NEW, {
+  delay: 400,
+  label: 'New macro note',
+  elements: [newHeading, newRichContent],
+  getValue: () => {
+    if (!newCard || newCard.hidden) return undefined;
+    return {heading: newHeading.value, content: NoteFormat.getValue(newRichContent)};
+  },
+  isEmpty: value => !value.heading.trim() && !value.content.trim(),
+  onSaved: meta => mnDraftStatus(newDraftEl, meta, false),
+  onError: () => mnDraftError(newDraftEl)
+});
+
+if (newBtn && newCard){
+  newBtn.addEventListener('click', () => {
+    openNewCard();
+    newHeading.focus();
+  });
+}
+const cancelNew = document.getElementById('cancelNewNote');
+if (cancelNew){
+  cancelNew.addEventListener('click', () => {
+    newTracker.clear();
+    newCard.hidden = true;
+    if (newBtn) newBtn.hidden = false;
+    newHeading.value = '';
+    newContent.value = '';
+    NoteFormat.setValue(newRichContent, '');
+    mnMsg(document.getElementById('newNoteMsg'), '', true);
+  });
+}
+const createBtn = document.getElementById('createNoteBtn');
+if (createBtn){
+  createBtn.addEventListener('click', async () => {
+    const msg = document.getElementById('newNoteMsg');
+    createBtn.disabled = true;
+    mnMsg(msg, 'saving…', true);
+    newTracker.flush();
+    try {
+      await mnRequest('/api/{{kind}}', 'POST', {
+        heading: newHeading.value,
+        content: NoteFormat.getValue(newRichContent),
+      });
+      newTracker.stop();
+      newTracker.clear();
+      window.location.reload();
+    } catch (e){
+      mnMsg(msg, e.message, false);
+      createBtn.disabled = false;
+    }
+  });
+}
+
+const cardEditors = new Map();
+document.querySelectorAll('.mn-card[data-id]').forEach(card => {
+  const view = card.querySelector('[data-role=view]');
+  const editor = card.querySelector('[data-role=editor]');
+  if (!editor) return;
+  const id = card.dataset.id;
+  const draftKey = DRAFT_PREFIX + id;
+  const heading = editor.querySelector('[data-role=heading]');
+  const content = editor.querySelector('[data-role=content]');
+  const richContent = editor.querySelector('[data-rich-editor="content"]');
+  const msg = editor.querySelector('[data-role=msg]');
+  const draftEl = editor.querySelector('[data-role=draft]');
+  const editBtn = view.querySelector('[data-act=edit]');
+  const deleteBtn = view.querySelector('[data-act=delete]');
+  const saveBtn = editor.querySelector('[data-act=save]');
+  const cancelBtn = editor.querySelector('[data-act=cancel]');
+  const originalHeading = heading.value;
+  const originalContent = content.value;
+  NoteFormat.initEditor(richContent, originalContent);
+
+  const unchanged = value =>
+    value.heading.trim() === originalHeading.trim() &&
+    value.content.trimEnd() === originalContent.trimEnd();
+  const openEditor = () => {
+    view.hidden = true;
+    editor.hidden = false;
+    mnMsg(msg, '', true);
+  };
+  const applyDraft = () => {
+    const value = readDraftValue(draftKey);
+    if (!value) return false;
+    if (unchanged(value)){
+      NoteDrafts.clear(draftKey);
+      return false;
+    }
+    heading.value = value.heading;
+    content.value = value.content;
+    NoteFormat.setValue(richContent, value.content);
+    mnDraftStatus(draftEl, NoteDrafts.meta(draftKey), true);
+    return true;
+  };
+  const tracker = NoteDrafts.track(draftKey, {
+    delay: 400,
+    label: 'Macro note',
+    elements: [heading, richContent],
+    getValue: () => {
+      if (editor.hidden) return undefined;
+      return {heading: heading.value, content: NoteFormat.getValue(richContent)};
+    },
+    isEmpty: value => !value.heading.trim() && !value.content.trim(),
+    isUnchanged: unchanged,
+    onSaved: meta => mnDraftStatus(draftEl, meta, false),
+    onError: () => mnDraftError(draftEl)
+  });
+  cardEditors.set(id, {applyDraft, openEditor, card});
+
+  editBtn.addEventListener('click', () => {
+    openEditor();
+    applyDraft();
+    heading.focus();
+  });
+  cancelBtn.addEventListener('click', () => {
+    tracker.clear();
+    heading.value = originalHeading;
+    content.value = originalContent;
+    NoteFormat.setValue(richContent, originalContent);
+    editor.hidden = true;
+    view.hidden = false;
+    mnMsg(msg, '', true);
+  });
+  saveBtn.addEventListener('click', async () => {
+    saveBtn.disabled = true;
+    mnMsg(msg, 'saving…', true);
+    tracker.flush();
+    try {
+      await mnRequest(`/api/{{kind}}/${encodeURIComponent(id)}`, 'PUT', {
+        heading: heading.value, content: NoteFormat.getValue(richContent),
+      });
+      tracker.stop();
+      tracker.clear();
+      window.location.reload();
+    } catch (e){
+      mnMsg(msg, e.message, false);
+      saveBtn.disabled = false;
+    }
+  });
+  deleteBtn.addEventListener('click', async () => {
+    if (!confirm(`Delete "${originalHeading || 'this note'}"? This cannot be undone.`)) return;
+    deleteBtn.disabled = true;
+    mnMsg(msg, 'deleting…', true);
+    try {
+      await mnRequest(`/api/{{kind}}/${encodeURIComponent(id)}`, 'DELETE', {});
+      tracker.stop();
+      tracker.clear();
+      window.location.reload();
+    } catch (e){
+      mnMsg(msg, e.message, false);
+      deleteBtn.disabled = false;
+    }
+  });
+  view.addEventListener('dblclick', event => {
+    if (event.target.closest('button, a, input, textarea, select')) return;
+    if (card.dataset.expanded === 'true') editBtn.click();
+    else card.querySelector('[data-act="toggle"]').click();
+  });
+});
+
+/* Returning after a reload/app switch: reopen the most recent draft on this
+   device. Newest wins, so whichever note he was last typing in is the one
+   that comes back. */
+for (const entry of NoteDrafts.list(DRAFT_PREFIX)){
+  if (entry.key === DRAFT_NEW){
+    if (applyNewDraft()) break;
+    continue;
+  }
+  const state = cardEditors.get(entry.key.slice(DRAFT_PREFIX.length));
+  if (!state) continue;
+  if (state.applyDraft()){
+    state.openEditor();
+    state.card.scrollIntoView({block: 'center'});
+    break;
+  }
+}
+</script>
+{% endif %}
+{% endblock %}

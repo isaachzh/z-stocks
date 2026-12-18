@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F5F1E8">
+  <title>{% block title %}Z-Stocks{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238BCF3F'/%3E%3Ctext x='16' y='22' font-family='Arial,sans-serif' font-size='14' font-weight='800' fill='%2324351C' text-anchor='middle' letter-spacing='-1'%3EZS%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topnav">
+    <div class="brand" style="display:flex;align-items:center;gap:9px;">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" style="flex:none;">
+        <rect width="32" height="32" rx="8" fill="var(--brand-mark)"/>
+        <text x="16" y="22" font-family="Space Grotesk, Inter, sans-serif" font-size="14"
+              font-weight="700" fill="var(--brand-mark-ink)" text-anchor="middle" letter-spacing="-0.5">ZS</text>
+      </svg>
+      <span style="letter-spacing:-0.02em;">Z-Stocks</span>
+    </div>
+    <nav>
+      <a href="/notes" class="{% if request.path == '/notes' %}active{% endif %}">Notes</a>
+      <a href="/pulse" class="{% if request.path == '/pulse' %}active{% endif %}">Pulse</a>
+      <a href="/tickers" class="{% if request.path == '/tickers' %}active{% endif %}">Tickers</a>
+      <a href="/allocation" class="{% if request.path == '/allocation' %}active{% endif %}">Allocation</a>
+      <a href="/prompt" class="{% if request.path == '/prompt' %}active{% endif %}">Prompt</a>
+      <a href="/setup" class="{% if request.path == '/setup' %}active{% endif %}">Setup</a>
+    </nav>
+    <div class="search-box">
+      <form action="" method="get" onsubmit="event.preventDefault(); const t=this.t.value.trim().toUpperCase(); if(t) window.location='/thesis/'+encodeURIComponent(t);">
+        <input type="text" name="t" placeholder="Search ticker..." autocomplete="off" autocapitalize="characters">
+      </form>
+    </div>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    // Sticky-nav elevation once the page scrolls (state, not decoration)
+    (function () {
+      const nav = document.querySelector('.topnav');
+      if (!nav) return;
+      const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 4);
+      // phone: the tab row scrolls sideways; show the page you are on, and drop the fade once at the end
+      const row = nav.querySelector('nav'), on = row && row.querySelector('a.active');
+      if (row) {
+        if (on && on.offsetLeft + on.offsetWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - 12;
+        const end = () => row.classList.toggle('at-end', row.scrollLeft + row.clientWidth >= row.scrollWidth - 4);
+        row.addEventListener('scroll', end, {passive: true}); end();
+      }
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

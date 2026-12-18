@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Tickers{% endblock %}
+
+{% block content %}
+<style>
+  .tk { width:100%; max-width:980px; margin:0 auto; }
+  .tk h1 { margin:0 0 6px; }
+  .tk-intro { margin:0 0 14px; color:var(--text-2); font-size:13px; line-height:1.6; }
+  .tk-list { display:grid; gap:12px; }
+  .tk-card { display:block; background:var(--bg-1); border:1px solid var(--border);
+             border-left:3px solid var(--accent-border); border-radius:var(--r-lg);
+             padding:14px 16px; color:inherit; text-decoration:none; }
+  .tk-card:hover { border-color:var(--accent-border); }
+  .tk-card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .tk-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .tk-ticker { font-size:17px; font-weight:700; color:var(--text-1); letter-spacing:-0.01em; }
+  .tk-pill { font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px;
+             border:1px solid var(--border); color:var(--text-2); background:var(--bg-2); }
+  .tk-date { margin-left:auto; color:var(--text-3); font-size:11px; font-family:var(--font-mono); }
+  .tk-count { margin-top:6px; color:var(--text-2); font-size:12px; }
+  .tk-titles { margin:6px 0 0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:6px; }
+  .tk-titles li { font-size:12px; color:var(--text-1); background:var(--bg-2);
+                  border:1px solid var(--border); border-radius:var(--r-md); padding:3px 8px; }
+  .tk-titles li.note { border-style:dashed; }
+  .tk-empty { color:var(--text-2); }
+</style>
+<div class="tk">
+  <h1>Tickers</h1>
+  <p class="tk-intro">Every ticker you have written something for, newest edit first. Tap one to open its page.
+    Solid boxes are thesis sections, dashed boxes are notes.</p>
+  {% if warning %}<p class="tk-empty">Could not read the thesis store: {{ warning }}</p>{% endif %}
+  {% if rows %}
+  <div class="tk-list">
+    {% for r in rows %}
+    <a class="tk-card" href="/thesis/{{ r.ticker }}">
+      <div class="tk-top">
+        <span class="tk-ticker">{{ r.ticker }}</span>
+        {% if r.status %}<span class="tk-pill"{% if r.status_color %} style="color:{{ r.status_color }};border-color:{{ r.status_color }}"{% endif %}>{{ r.status }}</span>{% endif %}
+        {% if r.ticker in held %}<span class="tk-pill">Held</span>{% endif %}
+        {% if r.updated_at %}<span class="tk-date">{{ r.updated_at[:10] }}</span>{% endif %}
+      </div>
+      <div class="tk-count">
+        {{ r.sections|length }} section{{ '' if r.sections|length == 1 else 's' }} ·
+        {{ r.notes|length }} note{{ '' if r.notes|length == 1 else 's' }}
+        {% if r.valuations %} · {{ r.valuations }} valuation{{ '' if r.valuations == 1 else 's' }}{% endif %}
+      </div>
+      <ul class="tk-titles">
+        {% for t in r.sections %}<li>{{ t }}</li>{% endfor %}
+        {% for t in r.notes %}<li class="note">{{ t }}</li>{% endfor %}
+      </ul>
+    </a>
+    {% endfor %}
+  </div>
+  {% elif not warning %}
+  <p class="tk-empty">Nothing written yet. Search a ticker above and add a section or a note.</p>
+  {% endif %}
+</div>
+{% endblock %}

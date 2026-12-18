@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+/data/
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+.venv/
+.env
+.env.*
+*.csv
+!examples/moomoo-sample.csv

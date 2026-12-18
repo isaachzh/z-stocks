@@ -1,0 +1,1176 @@
+{% extends "base.html" %}
+{% block title %}{{ ticker }} Thesis · Z-Stocks{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='note_format.css', v='note-hierarchy-20261213') }}">
+<style>
+  .thesis-wrap { max-width:980px; margin:0 auto; }
+  .thesis-back { color:var(--text-3); font-size:12px; text-decoration:none; }
+  .thesis-head { display:flex; justify-content:space-between; align-items:flex-start;
+                 gap:20px; margin:14px 0 24px; }
+  .thesis-kicker { font-size:12px; text-transform:uppercase; letter-spacing:.09em;
+                   color:var(--text-3); margin-bottom:5px; }
+  .tk-strip { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:1px; margin:16px 0 4px; background:var(--border-soft);
+              border:1px solid var(--border-soft); border-radius:var(--r-lg); overflow:hidden; }
+  .tk-strip > div { background:var(--bg-1); padding:11px 14px; display:grid; gap:2px; min-width:0; }
+  .tk-strip small { font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--text-3); }
+  .tk-strip b { font-size:18px; font-weight:600; color:var(--text-1); font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+  .tk-strip span { font-size:12.5px; color:var(--text-2); font-variant-numeric:tabular-nums; }
+  .tk-strip .up { color:var(--gain); font-weight:600; } .tk-strip .down { color:var(--loss); font-weight:600; }
+  .thesis-quiet { align-self:center; font-size:12.5px; color:var(--text-3); text-decoration:underline; text-underline-offset:3px; padding:8px 4px; }
+  .thesis-quiet:hover { color:var(--text-1); }
+  .thesis-head h1 { margin:0; font-size:28px; letter-spacing:-.035em; color:var(--text-1); }
+  .thesis-title-row { display:flex; align-items:center; gap:11px; flex-wrap:wrap; }
+  .investment-status-control { appearance:none; border:1px solid var(--border-strong); border-radius:99px;
+    padding:0 10px; min-height:30px; font:650 12px/1.1 inherit; font-family:inherit;
+    cursor:pointer; background:rgba(107,114,128,.10); color:var(--text-2); }
+  .investment-status-control.status-buy-now { background:rgba(22,163,74,.12); border-color:rgba(22,163,74,.32); color:var(--buy-now-ink); }
+  .investment-status-control.status-hold { background:rgba(217,119,6,.13); border-color:rgba(217,119,6,.32); color:var(--buy-half-ink); }
+  .investment-status-control.status-not-yet { background:rgba(220,38,38,.10); border-color:rgba(220,38,38,.30); color:var(--avoid-ink); }
+  .investment-status-control.status-custom { background:color-mix(in srgb,var(--status-color) 13%,var(--bg-1));
+    border-color:color-mix(in srgb,var(--status-color) 42%,var(--border)); color:var(--status-color); }
+  .field select.investment-status-control { width:max-content; max-width:100%; }
+  .investment-status-control:disabled { cursor:not-allowed; opacity:.75; }
+  .thesis-meta { margin-top:7px; color:var(--text-3); font-size:12px; }
+  .thesis-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .thesis-btn { min-height:42px; border:1px solid var(--border-strong); border-radius:var(--r-md);
+                background:var(--bg-1); color:var(--text-2); padding:9px 14px; cursor:pointer;
+                font:600 13px/1 inherit; text-decoration:none; display:inline-flex;
+                align-items:center; justify-content:center; font-family:inherit; font-weight:600;
+                font-size:13px; line-height:1; }
+  .thesis-btn:hover { background:var(--bg-2); }
+  .thesis-btn.primary { background:var(--accent); color:#FFFDF7; border-color:var(--accent); }
+  .thesis-btn.danger { color:var(--avoid-ink); }
+  .thesis-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .thesis-warning { background:rgba(217,119,6,.08); border:1px solid rgba(217,119,6,.28);
+                    border-radius:var(--r-md); padding:11px 14px; margin-bottom:18px;
+                    color:var(--buy-half-ink); font-size:13px; }
+  .status-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px; }
+  .status-pill { border:1px solid var(--border); background:var(--bg-2); border-radius:99px;
+                 padding:6px 11px; font-size:12px; color:var(--text-2); }
+  .status-pill strong { color:var(--text-1); }
+  .valuation-strip { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+                     gap:1px; background:var(--border); border:1px solid var(--border);
+                     border-radius:var(--r-lg); overflow:hidden; margin-bottom:28px; }
+  .valuation-item { background:var(--bg-1); padding:13px 15px; }
+  .valuation-label { color:var(--text-3); font-size:10.5px; text-transform:uppercase;
+                     letter-spacing:.06em; margin-bottom:4px; }
+  .valuation-value { color:var(--text-1); font-weight:650; line-height:1.4; }
+  .thesis-section { padding:0 0 24px; margin-bottom:24px; border-bottom:1px solid var(--border-soft); }
+  .thesis-section:last-child { border-bottom:0; }
+  .thesis-section h2 { font-size:12px; text-transform:uppercase; letter-spacing:.085em;
+                       color:var(--text-3); margin:0 0 10px; }
+  .disclosure-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .disclosure-head h2 { margin:0; }
+  .framework-actions { display:flex; align-items:center; gap:7px; flex:0 0 auto; }
+  .framework-run-btn { min-height:36px; padding:7px 10px; font-size:11px; white-space:nowrap; }
+  .framework-run-msg { display:block; margin-top:6px; font-size:12px; color:var(--text-3); }
+  .disclosure-toggle { flex:0 0 36px; min-width:36px; min-height:36px; border:1px solid var(--border-strong);
+                       border-radius:var(--r-md); background:var(--bg-1); color:var(--text-2);
+                       cursor:pointer; display:grid; place-items:center; font-size:18px; line-height:1; }
+  .disclosure-toggle:hover { background:var(--bg-2); }
+  .disclosure [data-view-body][hidden], .note-view-body[hidden] { display:none; }
+  .thesis-subsection { padding:15px 0; border-bottom:1px solid var(--border-soft); }
+  .thesis-subsection:last-child { border-bottom:0; }
+  .subsection-head h3 { margin:0; font-size:15px; color:var(--text-1); }
+  .note-actions { display:flex; align-items:center; gap:8px; }
+  .quick-note-head h3, .disclosure-head [data-edit-section-id] { cursor:pointer; }
+  .framework-empty { min-height:20px; padding:8px 0; color:var(--text-3); cursor:text; }
+  .thesis-readable { color:var(--text-1); font-size:15px; line-height:1.72; max-width:72ch; }
+  .thesis-readable p { margin:0 0 10px; }
+  .thesis-readable ul, .thesis-readable ol { margin:5px 0 12px; padding-left:24px; }
+  .thesis-readable li { margin:4px 0; }
+  .thesis-checklist { list-style:none; padding-left:0 !important; }
+  .note-check { display:inline-block; width:15px; height:15px; border:1.5px solid var(--border-strong);
+                border-radius:3px; margin-right:9px; vertical-align:-2px; background:var(--bg-1); }
+  .note-check.checked { background:var(--accent); border-color:var(--accent); box-shadow:inset 0 0 0 3px var(--bg-1); }
+  .notes-block { border-top:2px solid var(--border); padding-top:22px; }
+  .note-card { background:var(--bg-1); border:1px solid var(--border); border-left:3px solid var(--accent-border);
+               border-radius:var(--r-lg); padding:14px 16px; margin-bottom:10px; }
+  .note-card h3 { margin:0 0 7px; font-size:15px; letter-spacing:-.01em; color:var(--text-1); }
+  .note-card .thesis-readable { font-size:14.5px; line-height:1.65; }
+  .quick-note-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .quick-note-head h3 { margin:0 0 7px; }
+  .company-link { display:flex; align-items:center; gap:10px; padding:12px 14px; margin:8px 0;
+                  border:1px solid var(--border); border-radius:var(--r-md); background:var(--bg-1);
+                  color:var(--text-1); text-decoration:none; }
+  .company-link:hover { border-color:var(--accent-border); background:var(--bg-2); }
+  .company-symbol { color:var(--accent-ink); font-weight:700; min-width:58px; }
+  .company-name { color:var(--text-2); }
+  .company-entry { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; }
+  .company-row { display:grid; grid-template-columns:minmax(120px,.55fr) minmax(160px,1fr) auto;
+                 gap:8px; align-items:center; margin:8px 0; }
+  .inline-edit { display:grid; gap:9px; margin-top:12px; padding:14px;
+                 border:1px solid var(--border); border-radius:var(--r-lg); background:var(--bg-2); }
+  .inline-edit input, .inline-edit textarea, .inline-edit .note-rich-editor { width:100%; box-sizing:border-box; border:1px solid var(--border-strong);
+                 border-radius:var(--r-md); background:var(--bg-1); color:var(--text-1);
+                 padding:10px 11px; font-size:14px; line-height:1.5; font-family:inherit; }
+  .inline-edit .note-rich-editor { min-height:130px; resize:vertical; overflow:auto; white-space:pre-wrap; }
+  .inline-edit label { display:block; color:var(--text-3); font-size:11px; margin-bottom:4px; }
+  .inline-edit-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .inline-edit-state { color:var(--text-3); font-size:12px; margin-right:auto; }
+  .inline-draft { flex:1 1 100%; color:var(--text-3); font-size:11.5px; line-height:1.4; }
+  .inline-draft:empty { display:none; }
+  .inline-error { color:var(--avoid-ink); font-size:12px; }
+  .edit-notes-hint { color:var(--text-3); font-size:12px; margin:0 0 10px; }
+  .note-section { border-left:3px solid var(--accent-border); }
+  .note-section .section-body { min-height:110px; }
+  .thesis-empty { background:var(--bg-1); border:1px dashed var(--border-strong);
+                  border-radius:var(--r-lg); padding:38px 24px; text-align:center; }
+  .thesis-empty h2 { margin:0 0 7px; color:var(--text-1); font-size:19px; }
+  .thesis-empty p { margin:0 0 18px; color:var(--text-3); }
+  .editor { display:none; }
+  .editor.on { display:block; }
+  .viewer.off { display:none; }
+  .edit-toolbar { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  .tool-btn { min-width:44px; min-height:42px; padding:0 14px; border:1px solid var(--border);
+              background:var(--bg-1); color:var(--text-2); border-radius:var(--r-md); cursor:pointer;
+              font-family:inherit; font-weight:600; font-size:13px; white-space:nowrap;
+              display:inline-flex; align-items:center; justify-content:center; }
+  .tool-btn:hover { background:var(--bg-2); }
+  .edit-top { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+  .field label { display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em;
+                 color:var(--text-3); margin-bottom:5px; }
+  .field input, .field select, .section-title-input, .note-title-input, .valuation-row input {
+    width:100%; box-sizing:border-box; border:1px solid var(--border-strong); border-radius:var(--r-md);
+    background:var(--bg-1); color:var(--text-1); padding:10px 11px; font:14px inherit; }
+  .edit-section { background:var(--bg-1); border:1px solid var(--border); border-radius:var(--r-lg);
+                  padding:14px; margin-bottom:12px; }
+  .edit-section-head { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; }
+  .section-controls { display:flex; gap:4px; }
+  .section-body { width:100%; min-height:150px; resize:vertical; box-sizing:border-box; overflow:auto; white-space:pre-wrap;
+                  border:1px solid var(--border-strong); border-radius:var(--r-md);
+                  background:var(--bg-0); color:var(--text-1); padding:12px;
+                  font:14px/1.6 var(--font-sans); }
+  .note-rich-source { display:none; }
+  .valuation-editor { margin:22px 0; }
+  .valuation-row { display:grid; grid-template-columns:minmax(150px,.8fr) minmax(180px,1.2fr) auto;
+                   gap:8px; margin-bottom:8px; align-items:center; }
+  .edit-actions { position:sticky; bottom:0; z-index:20; display:flex; gap:9px; align-items:center;
+                  flex-wrap:wrap; padding:12px; margin-top:18px; background:var(--bg-1);
+                  border:1px solid var(--border); border-radius:var(--r-lg); box-shadow:var(--shadow-md); }
+  .save-state { flex:1; min-width:150px; color:var(--text-3); font-size:12px; }
+  .draft-banner { display:none; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;
+                  padding:11px 13px; border:1px solid var(--accent-border); background:var(--accent-bg);
+                  border-radius:var(--r-md); color:var(--accent-ink); font-size:13px; }
+  .draft-banner.on { display:flex; }
+  .history { margin-top:28px; border-top:1px solid var(--border); padding-top:18px; }
+  .history summary { cursor:pointer; color:var(--text-2); font-weight:600; }
+  .history-row { display:flex; justify-content:space-between; gap:12px; align-items:center;
+                 padding:9px 0; border-bottom:1px solid var(--border-soft); color:var(--text-3); font-size:12px; }
+  @media (max-width:700px) {
+    .thesis-head { display:block; }
+    .thesis-actions { justify-content:flex-start; margin-top:16px; }
+    .edit-top { grid-template-columns:1fr; }
+    .valuation-row { grid-template-columns:1fr; }
+    .valuation-row .thesis-btn { width:100%; }
+    .company-row { grid-template-columns:1fr; }
+    .company-entry { grid-template-columns:1fr; }
+    .company-entry .thesis-btn { width:100%; }
+    .disclosure-head { gap:8px; }
+    .framework-actions { gap:5px; }
+    .framework-run-btn { min-height:36px; padding:6px 8px; font-size:10px; }
+    .note-actions { gap:6px; }
+    .note-actions .thesis-btn { min-height:38px; padding:8px 10px; }
+    .edit-section-head { grid-template-columns:1fr; }
+    .section-controls { justify-content:flex-start; }
+  }
+  @media (max-width:780px) { .investment-status-control { min-height:36px; } .tk-strip { grid-template-columns:1fr 1fr; } }
+</style>
+
+{% set framework_ids = ['framework-tom-nash-five-gates', 'framework-everything-money-eight-pillars'] %}
+{% set filled_sections = thesis.sections|rejectattr('id', 'in', framework_ids)|selectattr('body')|list %}
+{% set tom_section = thesis.sections|selectattr('id', 'equalto', 'framework-tom-nash-five-gates')|first %}
+{% set money_section = thesis.sections|selectattr('id', 'equalto', 'framework-everything-money-eight-pillars')|first %}
+{% set filled_valuations = thesis.valuations|selectattr('value')|list %}
+{% set view_state = thesis.view_state or {} %}
+{% set framework_prompts = framework_prompts|default({}) %}
+<div class="thesis-wrap">
+  <a class="thesis-back" href="/tickers" onclick="if (document.referrer.indexOf(location.host) > -1 && history.length > 1) { history.back(); return false; }">← Back</a>
+  <div class="thesis-head">
+    <div>
+      <div class="thesis-kicker">Investment thesis</div>
+      <div class="thesis-title-row">
+        <h1>{{ ticker }}</h1>
+        <select class="investment-status-control" id="tickerInvestmentStatus"
+                aria-label="Investment status for {{ ticker }}"
+                {% if read_only %}disabled title="The shared thesis is offline; status is read-only"{% endif %}>
+          <option value="" {% if not thesis.investment_status %}selected{% endif %}>Set status</option>
+          {% for option in thesis_template.investment_status_options %}
+          <option value="{{ option.label }}" {% if thesis.investment_status == option.label %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="thesis-meta">{{ source }} · {% if thesis.updated_at %}Saved {{ thesis.updated_at|human_time }}{% endif %}</div>
+    </div>
+    <div class="thesis-actions">
+
+      {% if not read_only %}
+      <button class="thesis-btn" id="lockBtn" title="Lock this thesis against accidental changes"></button>
+      {% endif %}
+      <button class="thesis-btn" id="quickAddNote" type="button" {% if read_only %}disabled{% endif %}>Add note</button>
+      <button class="thesis-btn" id="quickAddCompany" type="button" {% if read_only %}disabled{% endif %}>Add companies</button>
+      <button class="thesis-btn primary" id="editBtn" {% if read_only %}disabled{% endif %}>Edit thesis</button>
+      <a class="thesis-quiet" href="/thesis/template">Edit default template</a>
+    </div>
+  </div>
+  {% if summary %}
+  <div class="tk-strip" aria-label="{{ ticker }} at a glance">
+    {% if summary.price %}<div><small>Price{% if summary.price_note %} ({{ summary.price_note }}){% endif %}</small><b>{{ summary.currency }} {{ "{:,.2f}".format(summary.price) }}</b>
+      {% if summary.change_pct is not none %}<span class="{{ 'up' if summary.change_pct >= 0 else 'down' }}">{{ "%+.2f"|format(summary.change_pct) }}% today</span>{% endif %}</div>{% endif %}
+    {% if summary.position %}<div><small>Your position</small><b>{{ summary.currency }} {{ "{:,.0f}".format(summary.position.value or 0) }}</b>
+      <span>{% if summary.position.pct is not none %}{{ "%.1f"|format(summary.position.pct) }}% of book{% endif %}{% if summary.position.pl_pct is not none %} · <span class="{{ 'up' if summary.position.pl_pct >= 0 else 'down' }}">{{ "%+.1f"|format(summary.position.pl_pct) }}%</span>{% endif %}</span></div>{% endif %}
+    {% if summary.target %}<div><small>Your target</small><b>{{ summary.currency }} {{ "{:,.2f}".format(summary.target) }}</b>
+      {% if summary.target_gap is defined %}<span>{% if summary.target_gap > 0 %}price is {{ "%.1f"|format(summary.target_gap) }}% above{% else %}<span class="up">at or below target</span>{% endif %}</span>{% endif %}</div>{% endif %}
+    {% if summary.earnings %}<div><small>Next earnings</small><b>{{ summary.earnings.label }}</b><span>{{ summary.earnings.in }}</span></div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if warning %}<div class="thesis-warning">{{ warning }}. This cached copy is read-only.</div>{% endif %}
+  <div class="draft-banner" id="draftBanner">
+    <span id="draftBannerText">A saved browser draft is available.</span>
+    <button class="thesis-btn" id="restoreDraft">Restore draft</button>
+    <button class="thesis-btn" id="discardDraft">Discard draft</button>
+  </div>
+  <div class="edit-notes-hint" id="thesisViewMsg" aria-live="polite"></div>
+  <textarea id="frameworkCopyFallback" class="note-rich-source" readonly hidden
+            aria-label="Framework prompt ready to copy manually"></textarea>
+
+  <div class="viewer" id="viewer">
+    <section class="thesis-section notes-block disclosure" data-view-section="notes"
+             data-expanded="{{ 'true' if view_state.get('notes') is not sameas false else 'false' }}">
+      <div class="disclosure-head">
+        <h2 data-disclosure-title>Notes</h2>
+        <button class="disclosure-toggle" type="button" data-view-toggle
+                aria-label="{{ 'Collapse' if view_state.get('notes') is not sameas false else 'Expand' }} Notes"
+                aria-expanded="{{ 'true' if view_state.get('notes') is not sameas false else 'false' }}"><span aria-hidden="true">{{ '▾' if view_state.get('notes') is not sameas false else '›' }}</span></button>
+      </div>
+      <div data-view-body {% if view_state.get('notes') is sameas false %}hidden{% endif %}>
+        <div id="quickNoteRows">
+      {% if thesis.notes %}
+      {% for note in thesis.notes %}
+      {% set note_key = 'note:' ~ note.id %}
+      {% set note_open = view_state.get(note_key) is not sameas false %}
+      <article class="note-card note-disclosure" data-note-card data-note-id="{{ note.id }}"
+               data-view-section="{{ note_key }}" data-expanded="{{ 'true' if note_open else 'false' }}">
+        <div class="quick-note-head">
+          <h3 data-note-title>{{ note.title or 'Note' }}</h3>
+          <div class="note-actions">
+            <button class="disclosure-toggle note-toggle" type="button" data-note-toggle
+                    aria-label="{{ 'Collapse' if note_open else 'Expand' }} {{ note.title or 'note' }}"
+                    aria-expanded="{{ 'true' if note_open else 'false' }}"><span aria-hidden="true">{{ '▾' if note_open else '›' }}</span></button>
+            {% if not read_only %}<button class="thesis-btn edit-note" type="button" data-note-id="{{ note.id }}">Edit</button>{% endif %}
+          </div>
+        </div>
+        <div class="note-view-body" data-note-body {% if not note_open %}hidden{% endif %}>
+          {% if note.body %}<div class="thesis-readable" tabindex="0" title="Double-click to edit">{{ note.body|thesis_notes }}</div>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+      {% else %}
+      <p class="edit-notes-hint">No notes yet.</p>
+      {% endif %}
+      </div>
+      <div id="quickNoteFormSlot"></div>
+      </div>
+    </section>
+
+    <section class="thesis-section disclosure" data-view-section="thesis"
+             data-expanded="{{ 'true' if view_state.get('thesis') is not sameas false else 'false' }}">
+      <div class="disclosure-head">
+        <h2 data-disclosure-title>Thesis</h2>
+        <button class="disclosure-toggle" type="button" data-view-toggle
+                aria-label="{{ 'Collapse' if view_state.get('thesis') is not sameas false else 'Expand' }} Thesis"
+                aria-expanded="{{ 'true' if view_state.get('thesis') is not sameas false else 'false' }}"><span aria-hidden="true">{{ '▾' if view_state.get('thesis') is not sameas false else '›' }}</span></button>
+      </div>
+      <div data-view-body {% if view_state.get('thesis') is sameas false %}hidden{% endif %}>
+        <div class="status-row">
+          <span class="status-pill">Thesis: <strong>{{ thesis.thesis_status }}</strong></span>
+          <span class="status-pill">Position: <strong>{{ thesis.position_status }}</strong></span>
+        </div>
+        {% if filled_sections %}
+        {% for section in filled_sections %}
+        {% set section_key = 'section:' ~ section.id %}
+        {% set section_open = view_state.get(section_key) is not sameas false %}
+        <section class="thesis-subsection disclosure" data-view-section="{{ section_key }}"
+                 data-expanded="{{ 'true' if section_open else 'false' }}">
+          <div class="disclosure-head subsection-head">
+            <h3 data-edit-section-id="{{ section.id }}">{{ section.title }}</h3>
+            <button class="disclosure-toggle" type="button" data-view-toggle
+                    aria-label="{{ 'Collapse' if section_open else 'Expand' }} {{ section.title }}"
+                    aria-expanded="{{ 'true' if section_open else 'false' }}"><span aria-hidden="true">{{ '▾' if section_open else '›' }}</span></button>
+          </div>
+          <div class="thesis-readable" data-view-body data-edit-section-id="{{ section.id }}" tabindex="0"
+               title="Double-click to edit" {% if not section_open %}hidden{% endif %}>{{ section.body|thesis_notes }}</div>
+        </section>
+        {% endfor %}
+        {% else %}
+        <div class="thesis-empty">
+          <p>No thesis notes yet.</p>
+          <button class="thesis-btn primary" id="emptyEditBtn" {% if read_only %}disabled{% endif %}>Create thesis</button>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="thesis-section disclosure" data-view-section="tom_nash"
+             data-expanded="{{ 'true' if view_state.get('tom_nash') is not sameas false else 'false' }}">
+      <div class="disclosure-head">
+        <h2 data-edit-section-id="{{ tom_section.id }}" title="Double-click to edit">Tom Nash — 5 Gates</h2>
+        <div class="framework-actions">
+        <button class="thesis-btn framework-run-btn" type="button" data-framework-run="tom_nash"
+                {% if not framework_prompts.get('tom_nash') %}disabled{% endif %}>Copy &amp; open ChatGPT ↗</button>
+        <button class="disclosure-toggle" type="button" data-view-toggle
+                aria-label="{{ 'Collapse' if view_state.get('tom_nash') is not sameas false else 'Expand' }} Tom Nash Five Gates"
+                aria-expanded="{{ 'true' if view_state.get('tom_nash') is not sameas false else 'false' }}"><span aria-hidden="true">{{ '▾' if view_state.get('tom_nash') is not sameas false else '›' }}</span></button>
+        </div>
+      </div>
+      <div data-view-body {% if view_state.get('tom_nash') is sameas false %}hidden{% endif %}>
+        <div class="thesis-readable framework-empty" data-edit-section-id="{{ tom_section.id }}" tabindex="0"
+             title="Double-click to paste your analysis">{{ tom_section.body|thesis_notes if tom_section.body else 'Double-click to paste your Tom Nash analysis.' }}</div>
+        <span class="framework-run-msg" data-framework-run-msg="tom_nash" aria-live="polite">{% if not framework_prompts.get('tom_nash') %}Add this framework prompt in My Prompts to enable it.{% endif %}</span>
+      </div>
+    </section>
+
+    <section class="thesis-section disclosure" data-view-section="valuation"
+             data-expanded="{{ 'true' if view_state.get('valuation') is not sameas false else 'false' }}">
+      <div class="disclosure-head">
+        <h2 data-disclosure-title>Valuation</h2>
+        <button class="disclosure-toggle" type="button" data-view-toggle
+                aria-label="{{ 'Collapse' if view_state.get('valuation') is not sameas false else 'Expand' }} Valuation"
+                aria-expanded="{{ 'true' if view_state.get('valuation') is not sameas false else 'false' }}"><span aria-hidden="true">{{ '▾' if view_state.get('valuation') is not sameas false else '›' }}</span></button>
+      </div>
+      <div data-view-body {% if view_state.get('valuation') is sameas false %}hidden{% endif %}>
+        {% if filled_valuations %}
+        <div class="valuation-strip">
+          {% for item in filled_valuations %}
+          <div class="valuation-item">
+            <div class="valuation-label">{{ item.label }}</div>
+            <div class="valuation-value">{{ item.value }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}<p class="edit-notes-hint">No valuation saved.</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="thesis-section disclosure" data-view-section="everything_money"
+             data-expanded="{{ 'true' if view_state.get('everything_money') is not sameas false else 'false' }}">
+      <div class="disclosure-head">
+        <h2 data-edit-section-id="{{ money_section.id }}" title="Double-click to edit">Everything Money — 8 Pillars</h2>
+        <div class="framework-actions">
+        <button class="thesis-btn framework-run-btn" type="button" data-framework-run="everything_money"
+                {% if not framework_prompts.get('everything_money') %}disabled{% endif %}>Copy &amp; open ChatGPT ↗</button>
+        <button class="disclosure-toggle" type="button" data-view-toggle
+                aria-label="{{ 'Collapse' if view_state.get('everything_money') is not sameas false else 'Expand' }} Everything Money Eight Pillars"
+                aria-expanded="{{ 'true' if view_state.get('everything_money') is not sameas false else 'false' }}"><span aria-hidden="true">{{ '▾' if view_state.get('everything_money') is not sameas false else '›' }}</span></button>
+        </div>
+      </div>
+      <div data-view-body {% if view_state.get('everything_money') is sameas false %}hidden{% endif %}>
+        <div class="thesis-readable framework-empty" data-edit-section-id="{{ money_section.id }}" tabindex="0"
+             title="Double-click to paste your analysis">{{ money_section.body|thesis_notes if money_section.body else 'Double-click to paste your Everything Money analysis.' }}</div>
+        <span class="framework-run-msg" data-framework-run-msg="everything_money" aria-live="polite">{% if not framework_prompts.get('everything_money') %}Add this framework prompt in My Prompts to enable it.{% endif %}</span>
+      </div>
+    </section>
+
+    <section class="thesis-section notes-block disclosure" data-view-section="companies"
+             data-expanded="{{ 'true' if view_state.get('companies') is not sameas false else 'false' }}">
+      <div class="disclosure-head">
+        <h2 data-disclosure-title>Companies in this ETF</h2>
+        <button class="disclosure-toggle" type="button" data-view-toggle
+                aria-label="{{ 'Collapse' if view_state.get('companies') is not sameas false else 'Expand' }} ETF companies"
+                aria-expanded="{{ 'true' if view_state.get('companies') is not sameas false else 'false' }}"><span aria-hidden="true">{{ '▾' if view_state.get('companies') is not sameas false else '›' }}</span></button>
+      </div>
+      <div data-view-body {% if view_state.get('companies') is sameas false %}hidden{% endif %}>
+      {% if thesis.companies %}
+      {% for company in thesis.companies %}
+      <div class="company-entry" data-company-ticker="{{ company.ticker }}">
+        <a class="company-link" href="/thesis/{{ company.ticker }}">
+          <span class="company-symbol">{{ company.ticker }}</span>
+          <span class="company-name">{{ company.name }}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        {% if not read_only %}<button class="thesis-btn danger remove-company" type="button" data-company-ticker="{{ company.ticker }}">Remove</button>{% endif %}
+      </div>
+      {% endfor %}
+      {% else %}
+      <p class="edit-notes-hint">No companies added yet. Add the ETF companies you want to track here.</p>
+      {% endif %}
+      <div id="quickCompanyFormSlot"></div>
+      </div>
+    </section>
+
+    {% if history %}
+    <details class="history">
+      <summary>Saved versions ({{ history|length }})</summary>
+      {% for version in history|reverse %}
+      <div class="history-row">
+        <span>{{ version.saved_at or 'Earlier version' }}</span>
+        <button class="thesis-btn restore-version" data-index="{{ history|length - loop.index }}"
+                {% if read_only %}disabled{% endif %}>Restore</button>
+      </div>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="editor" id="editor">
+    <div class="edit-top">
+      <div class="field"><label for="thesisStatus">Thesis condition</label><select id="thesisStatus"></select></div>
+      <div class="field"><label for="positionStatus">Position readiness</label><select id="positionStatus"></select></div>
+      <div class="field"><label for="investmentStatusEditor">Investment status</label>
+        <select id="investmentStatusEditor" class="investment-status-control" aria-label="Investment status">
+          <option value="">Set status</option>
+          {% for option in thesis_template.investment_status_options %}
+          <option value="{{ option.label }}">{{ option.label }}</option>
+          {% endfor %}
+        </select></div>
+    </div>
+
+    <div class="valuation-editor">
+      <div class="thesis-kicker">Optional valuation</div>
+      <div id="valuationRows"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <select id="valuationSuggestion" class="thesis-btn" style="min-width:210px;"></select>
+        <button class="thesis-btn" id="addValuation">Add valuation field</button>
+      </div>
+    </div>
+
+    <div class="thesis-kicker">Thesis sections</div>
+    <div id="sectionRows"></div>
+    <button class="thesis-btn" id="addSection">Add section</button>
+
+    <div class="thesis-kicker" style="margin-top:26px;">Notes</div>
+    <p class="edit-notes-hint">Separate from the thesis — earnings-call takeaways, observations, things to check later.</p>
+    <div id="noteRows"></div>
+    <button class="thesis-btn" id="addNote">Add note</button>
+
+    <div class="thesis-kicker" style="margin-top:26px;">Companies in this ETF</div>
+    <p class="edit-notes-hint">Add a ticker and optional company name. Each entry opens its own thesis and notes.</p>
+    <div id="companyRows"></div>
+    <button class="thesis-btn" id="addCompany">Add company</button>
+
+    <div class="edit-actions">
+      <span class="save-state" id="saveState" aria-live="polite">No unsaved changes</span>
+      <button class="thesis-btn" id="cancelEdit">Cancel</button>
+      <button class="thesis-btn primary" id="saveThesis">Save thesis</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='note_drafts.js', v='note-drafts-20261105a') }}"></script>
+<script src="{{ url_for('static', filename='note_format.js', v='note-editor-20261126b') }}" defer></script>
+<script>
+const TICKER = {{ ticker|tojson }};
+const ORIGINAL = {{ thesis|tojson }};
+const TEMPLATE = {{ thesis_template|tojson }};
+let FRAMEWORK_PROMPTS = {{ framework_prompts|tojson }};
+const READ_ONLY = {{ read_only|tojson }};
+const LOCK_KEY = {{ lock_key|default('')|tojson }};
+let LOCKED = {{ locked|default(false)|tojson }};
+let SESSION_CONFIRMED = false;   // he said "yes, edit anyway" for this open editor
+const DRAFT_KEY = 'zs_thesis_draft_' + TICKER;
+let model = JSON.parse(JSON.stringify(ORIGINAL));
+let draftTimer = null;
+
+const viewer = document.getElementById('viewer');
+const editor = document.getElementById('editor');
+const saveState = document.getElementById('saveState');
+
+function thesisComparable(thesis){
+  const rows = (list, keys) => (list || [])
+    .map(row => keys.map(key => String(row?.[key] ?? '').trimEnd()).join('\u0001'))
+    .join('\u0002');
+  return [
+    String(thesis.thesis_status || ''),
+    String(thesis.position_status || ''),
+    String(thesis.investment_status || ''),
+    rows(thesis.sections, ['id', 'title', 'body']),
+    rows(thesis.notes, ['id', 'title', 'body']),
+    rows(thesis.companies, ['ticker', 'name']),
+    rows(thesis.valuations, ['id', 'label', 'value'])
+  ].join('\u0003');
+}
+function readThesisDraft(){
+  try{
+    const raw=localStorage.getItem(DRAFT_KEY);
+    if(!raw)return null;
+    const data=JSON.parse(raw);
+    if(!data||!data.thesis||typeof data.thesis!=='object')return null;
+    return data;
+  }catch(error){return null;}
+}
+function writeThesisDraft(){
+  if(!editor.classList.contains('on'))return;
+  try{collect();}catch(error){return;}
+  try{
+    localStorage.setItem(DRAFT_KEY,JSON.stringify({saved_at:new Date().toISOString(),thesis:model}));
+    saveState.textContent='Draft saved in this browser';
+  }catch(error){/* storage full or unavailable */}
+}
+window.addEventListener('pagehide',writeThesisDraft);
+window.addEventListener('beforeunload',writeThesisDraft);
+window.addEventListener('blur',writeThesisDraft);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)writeThesisDraft();});
+
+function investmentStatusClass(value){
+  return value==='Buy now'?'status-buy-now':value==='Hold'?'status-hold':value==='Not yet'?'status-not-yet':value?'status-custom':'';
+}
+function paintInvestmentStatusControl(control,value){
+  control.classList.remove('status-buy-now','status-hold','status-not-yet','status-custom');
+  const color=investmentStatusClass(value);if(color)control.classList.add(color);
+  const option=(TEMPLATE.investment_status_options||[]).find(row=>row.label===value);
+  if(value&&option&&/^#[0-9a-f]{6}$/i.test(option.color||''))control.style.setProperty('--status-color',option.color);
+  else control.style.removeProperty('--status-color');
+}
+const investmentStatusControl=document.getElementById('tickerInvestmentStatus');
+function paintTickerInvestmentStatus(value){
+  investmentStatusControl.value=value||'';
+  paintInvestmentStatusControl(investmentStatusControl,value);
+}
+function paintEditorInvestmentStatus(value){
+  const control=document.getElementById('investmentStatusEditor');
+  paintInvestmentStatusControl(control,value);
+}
+document.getElementById('investmentStatusEditor').addEventListener('change',event=>{
+  paintEditorInvestmentStatus(event.target.value); changed();
+});
+async function saveTickerInvestmentStatus(status,force){
+  let response=await fetch('/api/investment-statuses',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ticker:TICKER,status,force})});
+  let result;
+  if(response.status===404){
+    const latestResponse=await fetch('/api/thesis/'+encodeURIComponent(TICKER),{cache:'no-store'});
+    const latest=await latestResponse.json();
+    if(!latestResponse.ok||!latest.ok||latest.read_only)throw new Error(latest.error||'Shared thesis is read-only');
+    latest.thesis.investment_status=status;
+    response=await fetch('/api/thesis/'+encodeURIComponent(TICKER),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({thesis:latest.thesis,force})});
+    result=await response.json();
+    if(response.ok&&result.ok)result={...result,status:result.thesis.investment_status};
+  }else result=await response.json();
+  if(!response.ok||!result.ok)throw new Error(result.error||'Status could not be saved');
+  return result;
+}
+paintTickerInvestmentStatus(model.investment_status);
+investmentStatusControl.addEventListener('change',async()=>{
+  const prior=model.investment_status||'';
+  const status=investmentStatusControl.value;
+  if(!status){paintTickerInvestmentStatus(prior);return;}
+  let force=false;
+  if(LOCKED){
+    if(!confirm('This thesis is locked.\n\nChange its investment status anyway?')){
+      paintTickerInvestmentStatus(prior);return;
+    }
+    force=true;
+  }
+  investmentStatusControl.disabled=true;
+  document.getElementById('thesisViewMsg').textContent='Saving status…';
+  try{
+    const result=await saveTickerInvestmentStatus(status,force);
+    model.investment_status=result.status; model.revision=result.thesis.revision;
+    model.updated_at=result.thesis.updated_at;
+    ORIGINAL.investment_status=result.status; ORIGINAL.revision=result.thesis.revision;
+    ORIGINAL.updated_at=result.thesis.updated_at;
+    paintTickerInvestmentStatus(result.status);
+    document.getElementById('thesisViewMsg').textContent='Status saved and synced.';
+  }catch(error){
+    paintTickerInvestmentStatus(prior);
+    document.getElementById('thesisViewMsg').textContent=error.message;
+  }finally{investmentStatusControl.disabled=READ_ONLY;}
+});
+
+function uid(){ return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+function esc(value){ return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }  // quotes too: used inside value="…"
+function options(values, selected){
+  const all = [...values]; if (selected && !all.includes(selected)) all.push(selected);
+  return all.map(v => `<option value="${esc(v)}"${v===selected?' selected':''}>${esc(v)}</option>`).join('');
+}
+function setEditing(on){
+  if (READ_ONLY) return;
+  if (on && LOCKED && !confirm('This thesis is locked.\n\nOpen the editor anyway?')) return;
+  SESSION_CONFIRMED = on ? LOCKED : false;
+  investmentStatusControl.disabled=on||READ_ONLY;
+  viewer.classList.toggle('off', on); editor.classList.toggle('on', on);
+  if (on) renderEditor();
+}
+function paintLock(){
+  const el = document.getElementById('lockBtn');
+  if (!el) return;
+  el.textContent = LOCKED ? '🔒 Locked' : '🔓 Unlocked';
+}
+paintLock();
+
+const FRAMEWORK_TICKER_TOKEN = /\[(?:TICKER|SYMBOL)\]|\{\{\s*(?:TICKER|SYMBOL)\s*\}\}/gi;
+function frameworkPromptWithTicker(kind){
+  const source=String(FRAMEWORK_PROMPTS[kind]||'');
+  if(!source.trim())throw new Error('This framework prompt is missing from My Prompts.');
+  let replaced=false;
+  const filled=source.replace(FRAMEWORK_TICKER_TOKEN,()=>{replaced=true;return TICKER;});
+  return replaced?filled:`TICKER: ${TICKER}\n\n${source}`;
+}
+function openChatGPTFromThesis(){
+  if(/Android/i.test(navigator.userAgent)){
+    window.location.href='intent://open/#Intent;scheme=chatgpt;package=com.openai.chatgpt;end';
+    return true;
+  }
+  const tab=window.open('https://chatgpt.com/','_blank');
+  if(tab)tab.opener=null;
+  return !!tab;
+}
+function showFrameworkCopyFallback(text,message){
+  const box=document.getElementById('frameworkCopyFallback');
+  box.value=text; box.hidden=false; box.style.cssText='display:block;position:fixed;z-index:2000;left:12px;right:12px;bottom:12px;width:calc(100% - 24px);height:120px;padding:12px;background:var(--bg-1);color:var(--text-1);border:2px solid var(--accent);border-radius:8px;';
+  box.focus(); box.select(); box.setSelectionRange(0,box.value.length);
+  message.textContent='Copy did not complete. The full prompt is selected here; copy it, then open ChatGPT.';
+}
+function runFrameworkPrompt(button){
+  const kind=button.dataset.frameworkRun;
+  const message=document.querySelector(`[data-framework-run-msg="${kind}"]`);
+  let text;
+  try{text=frameworkPromptWithTicker(kind);}catch(error){message.textContent=error.message;return;}
+  const temp=document.createElement('textarea');
+  temp.value=text; temp.setAttribute('aria-hidden','true');
+  temp.style.cssText='position:fixed;top:0;left:-10000px;width:1px;height:1px;opacity:0;';
+  document.body.appendChild(temp); temp.focus(); temp.select(); temp.setSelectionRange(0,temp.value.length);
+  let copied=false;
+  try{copied=document.execCommand('copy')&&document.hasFocus();}catch(error){copied=false;}
+  temp.remove();
+  if(copied){
+    document.getElementById('frameworkCopyFallback').hidden=true;
+    const opened=openChatGPTFromThesis();
+    message.textContent=opened?'Prompt copied with '+TICKER+' filled in. ChatGPT is opening; paste and send.':'Prompt copied with '+TICKER+' filled in. Open ChatGPT and paste it.';
+    return;
+  }
+  if(navigator.clipboard&&window.isSecureContext){
+    const pending=navigator.clipboard.writeText(text);
+    openChatGPTFromThesis();
+    pending.then(()=>{message.textContent='Prompt copied with '+TICKER+' filled in. Paste it into ChatGPT.';})
+      .catch(()=>showFrameworkCopyFallback(text,message));
+    return;
+  }
+  showFrameworkCopyFallback(text,message);
+}
+document.querySelectorAll('[data-framework-run]').forEach(button=>{
+  button.addEventListener('click',()=>runFrameworkPrompt(button));
+});
+let frameworkPromptRefresh=null;
+async function refreshFrameworkPrompts(){
+  if(frameworkPromptRefresh)return frameworkPromptRefresh;
+  const buttons=[...document.querySelectorAll('[data-framework-run]')];
+  const priorDisabled=buttons.map(button=>button.disabled);
+  let updated=false;
+  buttons.forEach(button=>button.disabled=true);
+  frameworkPromptRefresh=(async()=>{
+    try{
+      const response=await fetch('/api/custom-prompts',{cache:'no-store'});
+      const data=await response.json();
+      if(!response.ok||!data.ok||!Array.isArray(data.prompts))return;
+      const latest={tom_nash:'',everything_money:''};
+      for(const prompt of data.prompts){
+        const name=String(prompt.name||'').toLocaleLowerCase().replaceAll('&','and');
+        if(name.includes('tom nash')&&(name.includes('five gates')||name.includes('5 gates')))
+          latest.tom_nash=String(prompt.body||'');
+        if(name.includes('everything money')&&(name.includes('eight pillars')||name.includes('8 pillars')))
+          latest.everything_money=String(prompt.body||'');
+      }
+      FRAMEWORK_PROMPTS=latest;
+      updated=true;
+      buttons.forEach(button=>{
+        const exists=Boolean(FRAMEWORK_PROMPTS[button.dataset.frameworkRun]?.trim());
+        button.disabled=!exists;
+        const message=document.querySelector(`[data-framework-run-msg="${button.dataset.frameworkRun}"]`);
+        if(!exists&&message)message.textContent='Add this framework prompt in My Prompts to enable it.';
+        else if(message&&message.textContent.startsWith('Add this framework prompt'))message.textContent='';
+      });
+    }catch(error){ /* keep the last known master-sourced prompt if temporarily offline */ }
+    finally{
+      buttons.forEach((button,index)=>button.disabled=updated
+        ? !FRAMEWORK_PROMPTS[button.dataset.frameworkRun]?.trim()
+        : priorDisabled[index]);
+      frameworkPromptRefresh=null;
+    }
+  })();
+  return frameworkPromptRefresh;
+}
+window.addEventListener('focus',refreshFrameworkPrompts);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshFrameworkPrompts();});
+
+document.querySelectorAll('[data-view-section]').forEach(section=>{
+  const noteCard=section.hasAttribute('data-note-card');
+  const toggle=noteCard?section.querySelector('[data-note-toggle]')
+    :section.querySelector(':scope > .disclosure-head [data-view-toggle]');
+  const body=noteCard?section.querySelector('[data-note-body]')
+    :section.querySelector(':scope > [data-view-body]');
+  if(!toggle||!body)return;
+  const key=section.dataset.viewSection;
+  const paint=expanded=>{
+    section.dataset.expanded=String(expanded);
+    body.hidden=!expanded;
+    toggle.setAttribute('aria-expanded',String(expanded));
+    const label=noteCard?(section.querySelector('[data-note-title]')?.textContent.trim()||'note')
+      :(section.querySelector(':scope > .disclosure-head h2, :scope > .disclosure-head h3')?.textContent.trim()||'section');
+    toggle.setAttribute('aria-label',`${expanded?'Collapse':'Expand'} ${label}`);
+    toggle.querySelector('span').textContent=expanded?'▾':'›';
+  };
+  toggle.addEventListener('click',async()=>{
+    const previous=section.dataset.expanded==='true';
+    const expanded=!previous;
+    paint(expanded);
+    if(READ_ONLY)return;
+    toggle.disabled=true;
+    try{
+      const response=await fetch(`/api/thesis/${TICKER}/view-state`,{
+        method:'PATCH',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({key,expanded})
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.ok)throw new Error(result.error||'Could not save this view.');
+      document.getElementById('thesisViewMsg').textContent='';
+    }catch(error){
+      paint(previous);
+      document.getElementById('thesisViewMsg').textContent=error.message;
+    }finally{toggle.disabled=false;}
+  });
+});
+
+function editSectionById(id){
+  setEditing(true);
+  if(READ_ONLY||!editor.classList.contains('on'))return;
+  requestAnimationFrame(()=>{
+    const row=[...document.querySelectorAll('.edit-section:not(.note-section)')]
+      .find(item=>item.dataset.id===id);
+    row?.querySelector('.section-body')?.focus();
+  });
+}
+document.querySelectorAll('[data-edit-section-id]').forEach(element=>{
+  element.addEventListener('dblclick',()=>editSectionById(element.dataset.editSectionId));
+  let lastTap=0;
+  element.addEventListener('touchend',()=>{
+    const now=Date.now(); if(now-lastTap<450)editSectionById(element.dataset.editSectionId); lastTap=now;
+  },{passive:true});
+});
+document.querySelectorAll('[data-note-card]').forEach(card=>{
+  card.addEventListener('dblclick',event=>{
+    if(event.target.closest('button,a,input,textarea,select'))return;
+    if(card.dataset.expanded==='true')card.querySelector('.edit-note')?.click();
+    else card.querySelector('[data-note-toggle]')?.click();
+  });
+  let lastTap=0;
+  card.addEventListener('touchend',event=>{
+    if(event.target.closest('button,a,input,textarea,select'))return;
+    const now=Date.now(); if(now-lastTap<450){
+      if(card.dataset.expanded==='true')card.querySelector('.edit-note')?.click();
+      else card.querySelector('[data-note-toggle]')?.click();
+    } lastTap=now;
+  },{passive:true});
+});
+document.getElementById('lockBtn')?.addEventListener('click', async () => {
+  const want = !LOCKED;
+  const r = await fetch('/api/locks', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({key: LOCK_KEY, locked: want})});
+  if (!r.ok){ alert('Lock toggle failed — try again'); return; }
+  LOCKED = want;
+  paintLock();
+});
+function mergeQuickFieldsIntoDraft(thesis){
+  try{
+    const raw=localStorage.getItem(DRAFT_KEY); if(!raw)return;
+    const draft=JSON.parse(raw); if(!draft.thesis)return;
+    draft.thesis.notes=thesis.notes||[];
+    draft.thesis.companies=thesis.companies||[];
+    draft.thesis.revision=thesis.revision;
+    localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));
+  }catch(e){}
+}
+async function saveQuickChange(change){
+  const latestResponse=await fetch('/api/thesis/'+TICKER);
+  const latest=await latestResponse.json();
+  if(!latestResponse.ok||!latest.ok)throw new Error(latest.error||'Could not load the latest thesis');
+  if(latest.read_only)throw new Error('The shared thesis is offline, so this page is read-only');
+  change(latest.thesis);
+  let force=false;
+  if(LOCKED){
+    if(!confirm('This thesis is locked.\n\nSave this quick change anyway?'))return false;
+    force=true;
+  }
+  const send=()=>fetch('/api/thesis/'+TICKER,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({thesis:latest.thesis,force})});
+  let response=await send();
+  let result=await response.json().catch(()=>({}));
+  if(response.status===409&&!result.conflict&&!force){
+    if(!confirm((result.error||'This thesis is locked')+'\n\nSave this quick change anyway?'))return false;
+    force=true; response=await send(); result=await response.json().catch(()=>({}));
+  }
+  if(!response.ok||!result.ok)throw new Error(result.error||'Save failed. Reload and try again.');
+  mergeQuickFieldsIntoDraft(result.thesis);
+  return true;
+}
+function noteToolbarHtml(extraClass=''){
+  const colors=['red','orange','green','blue','purple'].map(color=>
+    `<button class="note-format-btn tool-btn" type="button" data-note-format="color" data-color="${color}" aria-label="${color} text" title="${color} text"><span class="note-format-swatch note-swatch-${color}" aria-hidden="true"></span></button>`
+  ).join('');
+  return `<div class="note-format-toolbar ${extraClass}" role="toolbar" aria-label="Note formatting">
+    <button class="note-format-btn tool-btn" type="button" data-note-format="bold" aria-label="Bold" title="Bold"><strong>B</strong></button>
+    <button class="note-format-btn tool-btn" type="button" data-note-format="underline" aria-label="Underline" title="Underline"><u>U</u></button>
+    <button class="note-format-btn tool-btn" type="button" data-note-format="highlight" aria-label="Highlight" title="Highlight">Highlight</button>
+    <button class="note-format-btn tool-btn" type="button" data-note-format="bullet" aria-label="Bulleted list" title="Bulleted list">• List</button>
+    <button class="note-format-btn tool-btn" type="button" data-note-format="number" aria-label="Numbered list" title="Numbered list">1. List</button>
+    <button class="note-format-btn tool-btn" type="button" data-note-format="check" aria-label="Checklist" title="Checklist">□ Check</button>${colors}
+    <button class="note-format-btn tool-btn" type="button" data-note-format="table" aria-label="Insert table" title="Insert table">▦ Table</button>
+  </div>`;
+}
+function noteFormHtml(note,isNew){
+  return `<form class="inline-edit quick-note-form">
+    <div><label>Heading</label><input name="title" maxlength="120" placeholder="Optional heading" value="${esc(note.title||'')}"></div>
+    <div><label>Note</label>${noteToolbarHtml()}<div class="note-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="quick-note" aria-label="Note body"></div><textarea class="note-rich-source" data-rich-source="quick-note" aria-hidden="true" tabindex="-1">${esc(note.body||'')}</textarea></div>
+    <div class="inline-edit-actions"><span class="inline-edit-state" aria-live="polite"></span>
+      <button class="thesis-btn primary" type="submit">Save note</button>
+      <button class="thesis-btn cancel-quick" type="button">Cancel</button>
+      ${isNew?'':`<button class="thesis-btn danger delete-note" type="button">Delete</button>`}
+      <span class="inline-draft" data-role="draft" aria-live="polite"></span>
+    </div>
+  </form>`;
+}
+const QUICK_DRAFT_PREFIX='thesis:'+TICKER+':note:';
+function noteDraftKey(note,isNew){ return QUICK_DRAFT_PREFIX+(isNew?'new':note.id); }
+function paintQuickDraft(el,meta,restored){
+  if(!el)return;
+  if(!meta){el.textContent='';el.classList.remove('on');return;}
+  el.textContent=restored
+    ? `Draft restored from ${NoteDrafts.ageText(meta)} — not saved yet`
+    : `Draft saved on this browser ${NoteDrafts.ageText(meta)} — not saved yet`;
+  el.classList.add('on');
+}
+function openNoteForm(note,isNew,host){
+  host.innerHTML=noteFormHtml(note,isNew);
+  const form=host.querySelector('.quick-note-form');
+  const richBody=form.querySelector('[data-rich-editor="quick-note"]');
+  const draftKey=noteDraftKey(note,isNew);
+  const draftEl=form.querySelector('[data-role="draft"]');
+  NoteFormat.initEditor(richBody,form.querySelector('[data-rich-source="quick-note"]').value);
+  const initialTitle=form.elements.title.value;
+  const initialBody=NoteFormat.getValue(richBody);
+  const unchanged=value=>
+    String(value.title||'').trim()===initialTitle.trim() &&
+    String(value.body||'').trimEnd()===initialBody.trimEnd();
+  const savedDraft=NoteDrafts.read(draftKey);
+  if(savedDraft&&savedDraft.value){
+    const title=typeof savedDraft.value.title==='string'?savedDraft.value.title:'';
+    const body=typeof savedDraft.value.body==='string'?savedDraft.value.body:'';
+    if((title.trim()||body.trim())&&!unchanged({title,body})){
+      form.elements.title.value=title;
+      NoteFormat.setValue(richBody,body);
+      paintQuickDraft(draftEl,NoteDrafts.meta(draftKey),true);
+    }else{
+      NoteDrafts.clear(draftKey);
+    }
+  }
+  const tracker=NoteDrafts.track(draftKey,{
+    delay:400,
+    label:(isNew?'New note · ':'Note · ')+TICKER,
+    elements:[form.elements.title,richBody],
+    getValue:()=>({title:form.elements.title.value,body:NoteFormat.getValue(richBody)}),
+    isEmpty:value=>!String(value.title||'').trim()&&!String(value.body||'').trim(),
+    isUnchanged:unchanged,
+    onSaved:meta=>paintQuickDraft(draftEl,meta,false),
+    onError:()=>{if(draftEl){draftEl.textContent='Could not save the draft on this browser — browser storage may be full.';draftEl.style.color='var(--buy-half-ink)';}}
+  });
+  form.querySelector('.cancel-quick').onclick=()=>{tracker.stop();tracker.clear();location.reload();};
+  form.querySelector('.delete-note')?.addEventListener('click',async()=>{
+    if(!confirm('Delete this note?'))return;
+    const state=form.querySelector('.inline-edit-state'); state.textContent='Deleting…';
+    try{
+      const saved=await saveQuickChange(thesis=>{ thesis.notes=(thesis.notes||[]).filter(row=>row.id!==note.id); });
+      if(saved){tracker.stop();tracker.clear();location.reload();} else state.textContent='No change made.';
+    }catch(error){state.textContent=error.message;}
+  });
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const title=form.elements.title.value.trim(), body=NoteFormat.getValue(richBody).trim();
+    const state=form.querySelector('.inline-edit-state');
+    if(!title&&!body){state.textContent='Add a heading or note before saving.';return;}
+    state.textContent='Saving…'; form.querySelector('[type="submit"]').disabled=true;
+    tracker.flush();
+    try{
+      const saved=await saveQuickChange(thesis=>{
+        thesis.notes=thesis.notes||[];
+        const updated={id:note.id,title,body};
+        const index=thesis.notes.findIndex(row=>row.id===note.id);
+        if(isNew)thesis.notes.push(updated);
+        else if(index>=0)thesis.notes[index]=updated;
+        else throw new Error('This note changed elsewhere. Reload and try again.');
+      });
+      if(saved){tracker.stop();tracker.clear();location.reload();} else { state.textContent='No change made.'; form.querySelector('[type="submit"]').disabled=false; }
+    }catch(error){state.textContent=error.message;form.querySelector('[type="submit"]').disabled=false;}
+  });
+  form.querySelector('input[name="title"]').focus();
+}
+document.getElementById('quickAddNote')?.addEventListener('click',()=>{
+  const note={id:uid(),title:'',body:''};
+  openNoteForm(note,true,document.getElementById('quickNoteFormSlot'));
+  document.getElementById('quickNoteFormSlot').scrollIntoView({behavior:'smooth',block:'center'});
+});
+document.querySelectorAll('.edit-note').forEach(button=>button.addEventListener('click',()=>{
+  const note=(ORIGINAL.notes||[]).find(row=>row.id===button.dataset.noteId);
+  const card=button.closest('.note-card'); if(note&&card)openNoteForm(note,false,card);
+}));
+document.getElementById('quickAddCompany')?.addEventListener('click',()=>{
+  const slot=document.getElementById('quickCompanyFormSlot');
+  slot.innerHTML=`<form class="inline-edit quick-company-form">
+    <div><label>Company ticker</label><input name="ticker" maxlength="32" placeholder="Ticker, e.g. AMD" required></div>
+    <div><label>Company name</label><input name="name" maxlength="120" placeholder="Optional name"></div>
+    <div class="inline-edit-actions"><span class="inline-edit-state" aria-live="polite"></span>
+      <button class="thesis-btn primary" type="submit">Add company</button>
+      <button class="thesis-btn cancel-quick" type="button">Cancel</button>
+    </div>
+  </form>`;
+  const form=slot.querySelector('.quick-company-form');
+  form.querySelector('.cancel-quick').onclick=()=>{slot.innerHTML='';};
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const ticker=form.elements.ticker.value.trim().toUpperCase(), name=form.elements.name.value.trim();
+    const state=form.querySelector('.inline-edit-state');
+    if(!/^[A-Z0-9][A-Z0-9._+=^-]{0,31}$/.test(ticker)){state.textContent='Enter a valid ticker.';return;}
+    state.textContent='Saving…'; form.querySelector('[type="submit"]').disabled=true;
+    try{
+      const saved=await saveQuickChange(thesis=>{
+        thesis.companies=thesis.companies||[];
+        if(thesis.companies.some(row=>row.ticker===ticker))throw new Error(ticker+' is already listed.');
+        thesis.companies.push({ticker,name:name||ticker});
+      });
+      if(saved)location.reload(); else { state.textContent='No change made.'; form.querySelector('[type="submit"]').disabled=false; }
+    }catch(error){state.textContent=error.message;form.querySelector('[type="submit"]').disabled=false;}
+  });
+  form.elements.ticker.focus();
+  slot.scrollIntoView({behavior:'smooth',block:'center'});
+});
+document.querySelectorAll('.remove-company').forEach(button=>button.addEventListener('click',async()=>{
+  const ticker=button.dataset.companyTicker;
+  if(!confirm('Remove '+ticker+' from this ETF?'))return;
+  button.disabled=true;
+  try{
+    const saved=await saveQuickChange(thesis=>{thesis.companies=(thesis.companies||[]).filter(row=>row.ticker!==ticker);});
+    if(saved)location.reload(); else button.disabled=false;
+  }catch(error){alert(error.message);button.disabled=false;}
+}));
+function collect(){
+  model.thesis_status = document.getElementById('thesisStatus').value;
+  model.position_status = document.getElementById('positionStatus').value;
+  model.investment_status = document.getElementById('investmentStatusEditor').value;
+  model.sections = [...document.querySelectorAll('.edit-section:not(.note-section)')].map(row => ({
+    id:row.dataset.id, title:row.querySelector('.section-title-input').value,
+    body:NoteFormat.getValue(row.querySelector('.section-body'))
+  }));
+  model.notes = [...document.querySelectorAll('.note-section')].map(row => ({
+    id:row.dataset.id, title:row.querySelector('.note-title-input').value,
+    body:NoteFormat.getValue(row.querySelector('.note-body'))
+  }));
+  model.companies = [...document.querySelectorAll('.company-row')].map(row => ({
+    ticker:row.querySelector('.company-ticker-input').value.trim().toUpperCase(),
+    name:row.querySelector('.company-name-input').value.trim()
+  }));
+  model.valuations = [...document.querySelectorAll('.valuation-row')].map(row => ({
+    id:row.dataset.id, label:row.querySelector('.valuation-label-input').value,
+    value:row.querySelector('.valuation-value-input').value
+  }));
+  return model;
+}
+function changed(){
+  collect(); saveState.textContent='Unsaved changes'; clearTimeout(draftTimer);
+  draftTimer=setTimeout(writeThesisDraft, 300);
+}
+function renderEditor(){
+  document.getElementById('thesisStatus').innerHTML=options(TEMPLATE.thesis_statuses, model.thesis_status);
+  document.getElementById('positionStatus').innerHTML=options(TEMPLATE.position_statuses, model.position_status);
+  document.getElementById('investmentStatusEditor').value=model.investment_status||'';
+  paintEditorInvestmentStatus(model.investment_status);
+  document.getElementById('valuationSuggestion').innerHTML=options(TEMPLATE.valuation_suggestions, TEMPLATE.valuation_suggestions[0]);
+  document.getElementById('valuationRows').innerHTML=(model.valuations||[]).map((v,i)=>`
+    <div class="valuation-row" data-id="${esc(v.id||uid())}">
+      <input class="valuation-label-input" aria-label="Valuation label" value="${esc(v.label)}">
+      <input class="valuation-value-input" aria-label="Valuation value" value="${esc(v.value)}">
+      <button class="thesis-btn danger" type="button" onclick="removeValuation(${i})">Remove</button>
+    </div>`).join('');
+  document.getElementById('sectionRows').innerHTML=(model.sections||[]).map((s,i)=>`
+    <section class="edit-section" data-id="${esc(s.id||uid())}">
+      <div class="edit-section-head">
+        <input class="section-title-input" aria-label="Section title" value="${esc(s.title)}">
+        <div class="section-controls">
+          <button class="tool-btn" type="button" title="Move up" aria-label="Move section up" onclick="moveSection(${i},-1)">↑</button>
+          <button class="tool-btn" type="button" title="Move down" aria-label="Move section down" onclick="moveSection(${i},1)">↓</button>
+          <button class="tool-btn" type="button" title="Remove" aria-label="Remove section" onclick="removeSection(${i})">×</button>
+        </div>
+      </div>
+      ${noteToolbarHtml('edit-toolbar')}
+      <div class="section-body note-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-rich-body="section" aria-label="Section notes"></div>
+      <textarea class="note-rich-source" aria-hidden="true" tabindex="-1">${esc(s.body)}</textarea>
+    </section>`).join('');
+  document.getElementById('noteRows').innerHTML=(model.notes||[]).map((n,i)=>`
+    <section class="edit-section note-section" data-id="${esc(n.id||uid())}">
+      <div class="edit-section-head">
+        <input class="note-title-input" aria-label="Note heading" placeholder="Note heading — e.g. Q3 2026 earnings call" value="${esc(n.title||'')}">
+        <div class="section-controls">
+          <button class="tool-btn" type="button" title="Move up" aria-label="Move note up" onclick="moveNote(${i},-1)">↑</button>
+          <button class="tool-btn" type="button" title="Move down" aria-label="Move note down" onclick="moveNote(${i},1)">↓</button>
+          <button class="tool-btn" type="button" title="Remove" aria-label="Remove note" onclick="removeNote(${i})">×</button>
+        </div>
+      </div>
+      ${noteToolbarHtml('edit-toolbar')}
+      <div class="section-body note-body note-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-rich-body="note" aria-label="Note body"></div>
+      <textarea class="note-rich-source" aria-hidden="true" tabindex="-1">${esc(n.body||'')}</textarea>
+    </section>`).join('');
+  document.getElementById('companyRows').innerHTML=(model.companies||[]).map((company,i)=>`
+    <div class="company-row">
+      <input class="company-ticker-input" aria-label="Company ticker" placeholder="Ticker, e.g. AMD" value="${esc(company.ticker||'')}">
+      <input class="company-name-input" aria-label="Company name" placeholder="Company name (optional)" value="${esc(company.name||'')}">
+      <button class="thesis-btn danger" type="button" onclick="removeCompany(${i})">Remove</button>
+    </div>`).join('');
+  editor.querySelectorAll('input,select,textarea').forEach(el => el.addEventListener('input', changed));
+  editor.querySelectorAll('.note-rich-editor').forEach(el => {
+    NoteFormat.initEditor(el, el.nextElementSibling?.value || '');
+    el.addEventListener('input', changed);
+  });
+}
+function mutate(fn){ collect(); fn(); renderEditor(); changed(); }
+function moveSection(i,delta){ mutate(()=>{ const j=i+delta; if(j<0||j>=model.sections.length)return; [model.sections[i],model.sections[j]]=[model.sections[j],model.sections[i]]; }); }
+function removeSection(i){ mutate(()=>model.sections.splice(i,1)); }
+function moveNote(i,delta){ mutate(()=>{ model.notes=model.notes||[]; const j=i+delta; if(j<0||j>=model.notes.length)return; [model.notes[i],model.notes[j]]=[model.notes[j],model.notes[i]]; }); }
+function removeNote(i){ mutate(()=>model.notes.splice(i,1)); }
+function removeCompany(i){ mutate(()=>model.companies.splice(i,1)); }
+function removeValuation(i){ mutate(()=>model.valuations.splice(i,1)); }
+document.getElementById('addSection').onclick=()=>mutate(()=>model.sections.push({id:uid(),title:'New section',body:''}));
+document.getElementById('addNote').onclick=()=>mutate(()=>{ model.notes=model.notes||[]; model.notes.push({id:uid(),title:'',body:''}); });
+document.getElementById('addCompany').onclick=()=>mutate(()=>{ model.companies=model.companies||[]; model.companies.push({ticker:'',name:''}); });
+document.getElementById('addValuation').onclick=()=>mutate(()=>model.valuations.push({id:uid(),label:document.getElementById('valuationSuggestion').value,value:''}));
+document.getElementById('editBtn').onclick=()=>setEditing(true);
+document.getElementById('manageCompanies')?.addEventListener('click',()=>setEditing(true));
+document.getElementById('emptyEditBtn')?.addEventListener('click',()=>setEditing(true));
+document.getElementById('cancelEdit').onclick=()=>{
+  clearTimeout(draftTimer);
+  localStorage.removeItem(DRAFT_KEY);
+  model=JSON.parse(JSON.stringify(ORIGINAL));
+  setEditing(false);
+  saveState.textContent='No unsaved changes';
+};
+document.getElementById('saveThesis').onclick=async()=>{
+  clearTimeout(draftTimer);
+  collect();
+  writeThesisDraft();
+  saveState.textContent='Saving...'; document.getElementById('saveThesis').disabled=true;
+  const send=(force)=>fetch('/api/thesis/'+TICKER,{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({thesis:model, force})});
+  try{
+    let response=await send(SESSION_CONFIRMED);
+    if(response.status===409){            // locked since the editor opened
+      const err=await response.json().catch(()=>({}));
+      if(confirm((err.error||'This thesis was locked while you edited')+'\n\nSave anyway?')){
+        SESSION_CONFIRMED=true;
+        response=await send(true);
+      }
+    }
+    const result=await response.json(); if(!response.ok||!result.ok)throw new Error(result.error||'Save failed');
+    editor.classList.remove('on');
+    localStorage.removeItem(DRAFT_KEY); saveState.textContent='Saved'; location.reload();
+  }catch(error){ saveState.textContent='Save failed: '+error.message; document.getElementById('saveThesis').disabled=false; }
+};
+document.querySelectorAll('.restore-version').forEach(button=>button.onclick=async()=>{
+  const ask = LOCKED
+    ? 'This thesis is LOCKED.\n\nRestore this saved version anyway?'
+    : 'Restore this saved version? Your current version will remain in history.';
+  if(!confirm(ask))return;
+  button.disabled=true;
+  const response=await fetch('/api/thesis/'+TICKER+'/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history_index:Number(button.dataset.index),base_revision:ORIGINAL.revision,force:LOCKED})});
+  const result=await response.json(); if(response.ok&&result.ok)location.reload(); else { alert(result.error||'Restore failed'); button.disabled=false; }
+});
+function revealNotesSection(){
+  const section=document.querySelector('[data-view-section="notes"]');
+  if(!section||section.dataset.expanded==='true')return;
+  section.dataset.expanded='true';
+  const body=section.querySelector(':scope > [data-view-body]');
+  const toggle=section.querySelector(':scope > .disclosure-head [data-view-toggle]');
+  if(body)body.hidden=false;
+  if(toggle){
+    toggle.setAttribute('aria-expanded','true');
+    const chevron=toggle.querySelector('span');
+    if(chevron)chevron.textContent='▾';
+  }
+}
+function showDraftBanner(time){
+  const banner=document.getElementById('draftBanner');
+  const text=document.getElementById('draftBannerText');
+  if(!banner)return;
+  banner.classList.add('on');
+  if(text)text.textContent=`Unsaved thesis draft from ${NoteDrafts.ageText({age_ms:Math.max(0,Date.now()-time)})} on this device.`;
+}
+function restoreSavedDrafts(){
+  const mainDraft=readThesisDraft();
+  const quickDrafts=NoteDrafts.list(QUICK_DRAFT_PREFIX);
+  const quickDraft=quickDrafts[0]||null;
+  const mainTime=mainDraft?(Date.parse(mainDraft.saved_at||'')||0):0;
+  const quickTime=quickDraft?(Date.parse(quickDraft.saved_at||'')||0):0;
+  const mainDiffers=!!(mainDraft&&thesisComparable(mainDraft.thesis)!==thesisComparable(ORIGINAL));
+  if(mainDraft&&!mainDiffers)localStorage.removeItem(DRAFT_KEY);
+  if(READ_ONLY)return;
+  if(mainDiffers&&(!LOCKED&&mainTime>=quickTime)){
+    model=JSON.parse(JSON.stringify(mainDraft.thesis));
+    setEditing(true);
+    saveState.textContent='Draft restored — not saved yet';
+    document.getElementById('draftBanner').classList.remove('on');
+    return;
+  }
+  if(mainDiffers&&(LOCKED||mainTime<quickTime))showDraftBanner(mainTime);
+  if(!quickDraft||quickTime<=mainTime)return;
+  if(quickDraft.key===QUICK_DRAFT_PREFIX+'new'){
+    const slot=document.getElementById('quickNoteFormSlot');
+    if(!slot)return;
+    revealNotesSection();
+    openNoteForm({id:uid(),title:'',body:''},true,slot);
+    slot.scrollIntoView({block:'center'});
+    return;
+  }
+  const id=quickDraft.key.slice(QUICK_DRAFT_PREFIX.length);
+  const note=(ORIGINAL.notes||[]).find(row=>row.id===id);
+  const card=[...document.querySelectorAll('.note-card[data-note-id]')].find(el=>el.dataset.noteId===id);
+  if(note&&card){
+    revealNotesSection();
+    openNoteForm(note,false,card);
+    card.scrollIntoView({block:'center'});
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreSavedDrafts);
+else restoreSavedDrafts();
+// Pulse page "Add note" (2026-12-10): ?new_note=<title>&match=<words> opens his existing note whose title
+// has those words, else a new note with that title. Nothing is saved until he presses Save.
+function openNoteFromLink(){
+  const q=new URLSearchParams(location.search), title=q.get('new_note'), match=(q.get('match')||title||'').toLowerCase();
+  if(!title||READ_ONLY)return;
+  history.replaceState(null,'',location.pathname);
+  revealNotesSection();
+  const note=(ORIGINAL.notes||[]).find(row=>(row.title||'').toLowerCase().includes(match));
+  const card=note&&[...document.querySelectorAll('.note-card[data-note-id]')].find(el=>el.dataset.noteId===note.id);
+  if(note&&card){ openNoteForm(note,false,card); card.scrollIntoView({block:'center'}); return; }
+  const slot=document.getElementById('quickNoteFormSlot');
+  if(slot){ openNoteForm({id:uid(),title,body:''},true,slot); slot.scrollIntoView({block:'center'}); }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',openNoteFromLink);
+else openNoteFromLink();
+document.getElementById('restoreDraft').onclick=()=>{
+  const record=readThesisDraft();
+  if(!record)return;
+  clearTimeout(draftTimer);
+  model=JSON.parse(JSON.stringify(record.thesis));
+  setEditing(true);
+  document.getElementById('draftBanner').classList.remove('on');
+  saveState.textContent='Recovered browser draft';
+};
+document.getElementById('discardDraft').onclick=()=>{
+  clearTimeout(draftTimer);
+  localStorage.removeItem(DRAFT_KEY);
+  document.getElementById('draftBanner').classList.remove('on');
+  saveState.textContent='Draft discarded';
+};
+</script>
+{% endblock %}

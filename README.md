@@ -50,10 +50,16 @@ Pulse works with an editable board offline. Enable **Allow public market data re
 
 Positions, notes and planning data are stored in the local, unencrypted `data/` directory. The CSV filename and raw file are discarded after processing. Browser storage may also contain draft notes. Stop the server before backing up the data directory and keep your personal CSV files outside the repository.
 
+## How it works
+
+- **Preview first.** The importer locates columns by header, checks position rows and compares the incoming snapshot with the saved holdings. The preview leaves the database untouched. See [moomoo.py](moomoo.py).
+- **Apply safely.** SQLite replaces the snapshot in one transaction. If another tab imports a newer snapshot, the older preview must be refreshed before it can be applied. See [snapshot.py](snapshot.py).
+- **Keep research independent.** Target weights, deposits and notes have separate storage. The Flask app runs on loopback, and Setup controls whether Pulse makes public market data requests. See [app.py](app.py).
+
 ## Run the tests
 
 ```sh
 python -m unittest -v
 ```
 
-The tests use fictional data and temporary storage. Flask serves the dashboard, SQLite stores position snapshots, and templates use ordinary HTML, CSS and JavaScript. Font notices are included in [static/fonts](static/fonts).
+The [tests](test_app.py) use fictional data and temporary storage. They cover invalid CSVs, stale previews, persistence across restarts, independent planning data and feeds disabled by default. Font notices are included in [static/fonts](static/fonts).

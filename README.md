@@ -1,16 +1,21 @@
 # Z-Stocks
 
-A local portfolio planner and research dashboard. Import a Moomoo positions snapshot, compare actual weights with your targets, and keep ticker notes and market research in one place.
+A local portfolio planner and research dashboard. Import a list of your holdings from a Moomoo CSV export, compare actual portfolio weights with your targets, and keep ticker notes and market research in one place.
 
 ![Z-Stocks Allocation with fictional USD and MYR holdings](docs/allocation.png)
 
 ## Run locally
 
-Download the repository using **Code → Download ZIP** on GitHub and extract it. You need Python 3.10 or newer and an internet connection for the first dependency install.
+You can try Z-Stocks using fictional holdings without connecting a brokerage account. You need Python 3.10 or newer and an internet connection for the initial installation.
 
-**Windows** — Double-click `Start Z-Stocks.cmd`. It creates a virtual environment in the project folder and opens Setup in your browser. Keep the terminal running while you use the dashboard.
+1. On GitHub, click the green **Code** button, then **Download ZIP**. Extract the downloaded ZIP and open the extracted project folder.
+2. Install [Python 3.10 or newer](https://www.python.org/downloads/). On Windows, select **Add Python to PATH** if the installer offers it.
+3. **Windows:** Double-click `Start Z-Stocks.cmd` in the project folder. It installs the required Python packages into the project's own virtual environment and opens the dashboard's Setup page. The first run may take a few minutes.
+4. Keep the terminal window open while using the dashboard. If your browser does not open automatically, visit [http://127.0.0.1:8052/setup](http://127.0.0.1:8052/setup).
 
-**macOS or Linux** — Open a terminal in the extracted folder and run:
+### macOS or Linux setup
+
+Open your terminal and enter `cd ~/Downloads/z-stocks-main` if you extracted the ZIP there. Change the path to match your project folder (the one containing `app.py`). Run these commands one at a time:
 
 ```sh
 python3 -m venv .venv
@@ -19,21 +24,25 @@ python -m pip install -r requirements.txt
 python app.py --open
 ```
 
-Open [local Setup](http://127.0.0.1:8052/setup) if the browser does not open. If port 8052 is in use, run `python app.py --port 8053 --open` from the activated environment. Press **Ctrl+C** to stop the server.
+You should see the dashboard's local address printed in the terminal. Open [Setup](http://127.0.0.1:8052/setup) if needed. Press **Ctrl+C** in the terminal to stop the server.
 
 ## Try it with sample data
 
-1. Open **Allocation** and select **Download sample CSV** or use [the sample in this repository](examples/moomoo-sample.csv).
-2. Select **Import Moomoo CSV** and choose the file. Review the three fictional positions and their USD and MYR values.
-3. Select **Replace positions** to confirm. The **Positions** table and currency totals now show the imported snapshot.
-4. Under **Shape your portfolio**, add a ticker or select **Load holdings** to copy missing targets from the snapshot. Adjust the targets and select **Save changes**.
-5. Add a fictional deposit under **Money in**. Use the ticker search to open a ticker page and save a note.
+1. On the Setup page, select **Open Allocation**, then select **Download sample CSV**. You can also use [the sample in this repository](examples/moomoo-sample.csv).
+2. Select **Import Moomoo CSV** and choose the downloaded file. A preview shows three fictional holdings and their values in USD and MYR.
+3. Check the preview and select **Replace positions**. The dashboard now shows your imported positions and the total value in each currency.
+4. Scroll to **Shape your portfolio** and select **Load holdings** to add the imported tickers to your plan. Adjust the target weights and select **Save changes**.
+5. Under **Money in**, enter a fictional deposit and select **Add deposit**. Use the ticker search to open a ticker page and save a research note.
 
 ## Use your own portfolio
 
-Export **Positions** from Moomoo as a UTF-8 CSV with English headers. The importer requires `Symbol`, `Currency`, `Quantity` and `Market Value`. It also reads name, average cost, current price and portfolio weight when present. The limit is 512 KiB and 1,500 position rows. Each symbol and currency pair must be unique.
+Export **Positions** from Moomoo as a CSV with English column headings and UTF-8 encoding. In Z-Stocks, open **Allocation → Import Moomoo CSV**, select the file and review the preview before choosing **Replace positions**. Keep the exported CSV somewhere private.
 
-A preview shows added, updated and removed positions. Confirming replaces the full snapshot. Symbols missing from the latest file are removed and zero quantities are skipped. A header-only file clears holdings when confirmed. Values stay in their exported currencies and totals are shown separately for each currency. Deposits are recorded manually in MYR.
+The preview shows which positions will be added, updated or removed. Confirming replaces the full list of holdings. Symbols missing from the latest file are removed and zero quantities are skipped. A file containing only column headings clears holdings when confirmed. Values stay in their exported currencies and totals are shown separately for each currency. Deposits are recorded manually in MYR.
+
+The importer expects `Symbol`, `Currency`, `Quantity` and `Market Value` columns. It also reads name, average cost, current price and portfolio weight when present. Each symbol and currency pair must be unique. Files are limited to 512 KiB and 1,500 position rows.
+
+## Explore the dashboard
 
 | Page | What you can do |
 | --- | --- |
@@ -46,9 +55,19 @@ A preview shows added, updated and removed positions. Confirming replaces the fu
 
 ## Market data and privacy
 
-Pulse works with an editable board offline. Enable **Allow public market data requests** in Setup to fetch quotes and VIX data from Yahoo Finance and load public sector, calendar and sentiment data. Availability varies by provider. When enabled, providers can see your IP address and may receive ticker symbols for quotes or earnings lookups. Brokerage access and trade execution are outside the app's scope.
+Pulse works with an editable board offline. To enable public market data, open **Setup**, check **Allow public market data requests**, select **Save settings** and open **Pulse**. The dashboard fetches quotes and VIX data from Yahoo Finance and loads public sector, calendar and sentiment data. Availability varies by provider. When enabled, providers can see your IP address and may receive ticker symbols for quotes or earnings lookups. Your CSV, quantities, balances and note text stay local. Brokerage access and trade execution are outside the app's scope.
 
 Positions, notes and planning data are stored in the local, unencrypted `data/` directory. The CSV filename and raw file are discarded after processing. Browser storage may also contain draft notes. Stop the server before backing up the data directory and keep your personal CSV files outside the repository.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| The Windows launcher cannot find Python | Install Python 3.10 or newer, then reopen the launcher. |
+| The installation fails | Make sure the project is in a folder you can write to and check your internet connection. |
+| Port 8052 is in use | On Windows, open `cmd` in the project folder and run `.\.venv\Scripts\python.exe app.py --port 8053 --open`. On macOS or Linux, run `python app.py --port 8053 --open` from the activated environment. |
+| The CSV preview shows an error | Check the required columns and duplicate symbol/currency pairs. Correct the file and import it again. |
+| Market quotes are unavailable | Check that public market data requests are enabled and try again later. |
 
 ## How it works
 
@@ -58,8 +77,6 @@ Positions, notes and planning data are stored in the local, unencrypted `data/` 
 
 ## Run the tests
 
-```sh
-python -m unittest -v
-```
+Open a terminal in the project folder. On Windows, run `.\.venv\Scripts\python.exe -m unittest -v` after the initial launch. On macOS or Linux, run `python -m unittest -v` in the activated virtual environment.
 
 The [tests](test_app.py) use fictional data and temporary storage. They cover invalid CSVs, stale previews, persistence across restarts, independent planning data and feeds disabled by default. Font notices are included in [static/fonts](static/fonts).

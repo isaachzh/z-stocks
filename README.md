@@ -4,6 +4,35 @@ A local portfolio planner and research dashboard. Import a list of your holdings
 
 ![Z-Stocks Allocation with fictional USD and MYR holdings](docs/allocation.png)
 
+[Try sample data](#try-it-with-sample-data) · [Run locally](#run-locally) · [Import your portfolio](#use-your-own-portfolio)
+
+## Build a portfolio research routine
+
+### Start with the holdings you actually track
+
+Import a Moomoo Positions CSV into the Allocation page. Rather than retyping every symbol, quantity and market value, preview the incoming holdings and check which records will change before replacing your saved positions. USD and MYR values remain separate to avoid mixing currencies.
+
+![Import preview showing three fictional positions and the changes before applying the CSV](docs/import-preview.png)
+
+### Compare current holdings and your plan
+
+The Allocation page keeps actual holdings, a wishlist, target weights and manually recorded deposits separate. Load holdings into the plan, set intended weights, save changes, and revisit them when your holdings change. The app does not change your brokerage positions or make investment decisions for you.
+
+### Keep research alongside the portfolio
+
+Open a ticker to record and revise your own research, organise general notes, and generate a market briefing prompt using saved ticker inputs. Pulse adds a market overview and editable ticker board, with public market data requests disabled until you choose to enable them.
+
+### What each workspace does
+
+| Page | What you can do |
+| --- | --- |
+| **Allocation** | Import positions, build a wishlist, enter target weights and log deposits. Imports affect Positions only. |
+| **Tickers** | Return to saved ticker research, edit notes and review revisions. |
+| **Notes** | Write and organise general research notes. |
+| **Prompt** | Generate a market briefing from ticker symbols and maintain custom prompts. Review the text before sharing it. |
+| **Pulse** | Browse the market overview, sector data and economic calendar, or edit the ticker board. |
+| **Setup** | Enable or disable public market feeds. |
+
 ## Run locally
 
 You can try Z-Stocks using fictional holdings without connecting a brokerage account. You need Python 3.10 or newer and an internet connection for the initial installation.
@@ -41,17 +70,6 @@ Export **Positions** from Moomoo as a CSV with English column headings and UTF-8
 The preview shows which positions will be added, updated or removed. Confirming replaces the full list of holdings. Symbols missing from the latest file are removed and zero quantities are skipped. A file containing only column headings clears holdings when confirmed. Values stay in their exported currencies and totals are shown separately for each currency. Deposits are recorded manually in MYR.
 
 The importer expects `Symbol`, `Currency`, `Quantity` and `Market Value` columns. It also reads name, average cost, current price and portfolio weight when present. Each symbol and currency pair must be unique. Files are limited to 512 KiB and 1,500 position rows.
-
-## Explore the dashboard
-
-| Page | What you can do |
-| --- | --- |
-| **Allocation** | Import positions, build a wishlist, enter target weights and log deposits. Imports affect Positions only. |
-| **Tickers** | Return to saved ticker research, edit notes and review revisions. |
-| **Notes** | Write and organise general research notes. |
-| **Prompt** | Generate a market briefing from ticker symbols and maintain custom prompts. Review the text before sharing it. |
-| **Pulse** | Browse the market overview, sector data and economic calendar, or edit the ticker board. |
-| **Setup** | Enable or disable public market feeds. |
 
 ## Market data and privacy
 
